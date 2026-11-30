@@ -1,3 +1,5 @@
+import { ArrowRight } from 'lucide-react'
+import { Icon } from '../../shared/ui/icon'
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { studentProfile, type StudentProfileData } from '../../entities/student'
@@ -125,7 +127,7 @@ export function Billing() {
     <ErrorMessage text={error}/>
     {!state && !error && <LoadingState label="Loading billing…"/>}
     {state && <>
-      <div className="workspace-banner"><p>Current plan <strong>{state.catalog.plans.find(item => item.id === state.student.planId)?.name ?? 'Free'}</strong>{state.student.planExpiresAt && ` · Active until ${dateLabel(state.student.planExpiresAt.slice(0, 10))}`}</p><Link to="/pricing">Compare plans →</Link></div>
+      <div className="workspace-banner"><p>Current plan <strong>{state.catalog.plans.find(item => item.id === state.student.planId)?.name ?? 'Free'}</strong>{state.student.planExpiresAt && ` · Active until ${dateLabel(state.student.planExpiresAt.slice(0, 10))}`}</p><Link to="/pricing">Compare plans <Icon icon={ArrowRight}/></Link></div>
       {params.get('status') === 'cancelled' && <p role="status">Checkout was cancelled.</p>}
       {processing && <p role="status">Waiting for the payment provider to confirm your order.</p>}
       <form className="screen-card workspace-section" onSubmit={getQuote}>

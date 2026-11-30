@@ -77,7 +77,7 @@
 .practice-option.chosen { border-color: #c29a29; background: #fffaf0; }
 .practice-option.correct { border-color: #4aab78; background: #f0fbf4; }
 .option-letter { display: grid; place-items: center; flex: 0 0 27px; height: 27px; border-radius: 50%; background: #f6e8b9; font-weight: 800; }
-.screen-button, .outline-button { display: inline-flex; align-items: center; justify-content: center; min-height: 39px; padding: 9px 16px; border-radius: 7px; font-size: 13px; font-weight: 700; text-decoration: none; }
+.screen-button, .outline-button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 39px; padding: 9px 16px; border-radius: 7px; font-size: 13px; font-weight: 700; text-decoration: none; }
 .screen-button { background: #111d37; border: 1px solid #111d37; color: white; }
 .outline-button { background: white; border: 1px solid #111d37; color: #111d37; }
 .practice-actions { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 16px; }

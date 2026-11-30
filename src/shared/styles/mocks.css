@@ -26,7 +26,7 @@
 .calculator-keys .outline-button { padding-inline: 0; }
 .mock-controls { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 20px; }
 .mock-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; }
-.mock-grid button { min-height: 38px; border: 1px solid #e8dfca; border-radius: 6px; background: white; }
+.mock-grid button { display: flex; align-items: center; justify-content: center; gap: 3px; min-height: 38px; padding-inline: 2px; border: 1px solid #e8dfca; border-radius: 6px; background: white; }
 .mock-grid button.active { background: #111d37; color: white; }
 .mock-grid button.answered { background: #167347; border-color: #167347; color: white; }
 .mock-grid button.active.answered { outline: 3px solid #111d37; outline-offset: 2px; }

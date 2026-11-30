@@ -1,3 +1,5 @@
+import { ArrowLeft, ArrowRight, Bookmark } from 'lucide-react'
+import { Icon } from '../../shared/ui/icon'
 import { SnackbarMessage } from '../../shared/ui/snackbar'
 import { LoadingState } from '../../shared/ui/loading-state'
 import { useCallback, useEffect, useRef, useState } from 'react'
@@ -114,14 +116,14 @@ export function Practice() {
     finally { setSaving(false) }
   }
   return <ScreenLayout>
-    <div className="practice-heading"><div><p><Link to={savedOnly ? '/app/saved' : custom ? '/app/practice/new' : '/app/practice'}>← {savedOnly ? 'Saved' : custom ? 'Build a practice set' : 'Practice hub'}</Link></p><h1>{savedOnly ? 'Practise saved questions' : custom ? 'Custom practice' : chapter ?? 'Mixed practice'}</h1></div>{question && <span className="counter">QUESTION {index + 1} OF {questions.length}</span>}</div>
+    <div className="practice-heading"><div><p><Link to={savedOnly ? '/app/saved' : custom ? '/app/practice/new' : '/app/practice'}><Icon icon={ArrowLeft}/> {savedOnly ? 'Saved' : custom ? 'Build a practice set' : 'Practice hub'}</Link></p><h1>{savedOnly ? 'Practise saved questions' : custom ? 'Custom practice' : chapter ?? 'Mixed practice'}</h1></div>{question && <span className="counter">QUESTION {index + 1} OF {questions.length}</span>}</div>
     <ErrorMessage text={bookmarkError}/>
     <div className="progress-track"><div style={{ width: questions.length ? `${(index + 1) / questions.length * 100}%` : '0%' }} /></div>
     <ErrorMessage text={error}/>{error && <button className="outline-button" onClick={load} disabled={loading || busy}>Reload questions</button>}<SnackbarMessage message={message}/>
     {loading ? <LoadingState label="Loading questions..."/> : !question ? !error && <div className="screen-card"><p>{custom ? 'No questions match this practice set.' : savedOnly ? 'You haven’t saved any questions yet.' : questionId ? 'This question is not currently available.' : 'No published questions are available yet.'}</p><Link className="screen-button" to={custom ? '/app/practice/new' : '/app/practice'}>Back to practice</Link></div> : <>
       <section className="screen-card question-card">
         <div className="question-meta"><span className="topic-badge">{question.chapter}</span>
-          <button className="outline-button" type="button" disabled={!bookmarks || saving} aria-pressed={bookmarks?.has(question.id) ?? false} onClick={() => void toggleBookmark()}><span aria-hidden="true">🔖</span>{bookmarks?.has(question.id) ? ' Saved' : ' Save question'}</button>
+          <button className="outline-button" type="button" disabled={!bookmarks || saving} aria-pressed={bookmarks?.has(question.id) ?? false} onClick={() => void toggleBookmark()}><Icon icon={Bookmark}/>{bookmarks?.has(question.id) ? 'Saved' : 'Save question'}</button>
         </div>
         <p className="question-stem">{question.stem}</p>
         <fieldset disabled={busy || Boolean(feedback)}><legend className="sr-only">Choose one answer</legend>
@@ -141,7 +143,7 @@ export function Practice() {
       <div className="practice-actions">
         <button className="outline-button" disabled={!feedback} onClick={() => setExplain(value => !value)}>{explain ? 'Hide explanation' : 'Explain this'}</button>
         <button className="outline-button" onClick={() => { setReporting(value => !value); setMessage('') }}>Report an error</button>
-        <button className="screen-button" onClick={next} disabled={busy || questions.length < 2}>Next question →</button>
+        <button className="screen-button" onClick={next} disabled={busy || questions.length < 2}>Next question <Icon icon={ArrowRight}/></button>
       </div>
       {reporting && <form className="screen-card report-form" onSubmit={sendReport}><label>What should we review?<textarea value={report} onChange={e => setReport(e.target.value)} required maxLength={500} /></label><button className="screen-button" disabled={busy}>Send report</button></form>}
     </>}

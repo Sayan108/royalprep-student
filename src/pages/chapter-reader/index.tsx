@@ -1,3 +1,5 @@
+import { ArrowLeft } from 'lucide-react'
+import { Icon } from '../../shared/ui/icon'
 import { SnackbarMessage } from '../../shared/ui/snackbar'
 import { LoadingState } from '../../shared/ui/loading-state'
 import { useCallback, useEffect, useState } from 'react'
@@ -56,7 +58,7 @@ export function ChapterReader({ byCode = false }: { byCode?: boolean }) {
   }
   const savedSection = chapter?.content.sections.find(section => section.id === chapter.progress?.sectionId)
   return <ScreenLayout>
-    <p><Link to="/app/chapters">← Chapters</Link></p>
+    <p><Link to="/app/chapters"><Icon icon={ArrowLeft}/> Chapters</Link></p>
     <ErrorMessage text={error}/>{error && <button className="outline-button" onClick={() => void load()} disabled={loading || busy}>Reload chapter</button>}
     <SnackbarMessage message={message}/>
     {loading ? <LoadingState label="Loading chapter..."/> : chapter && <>

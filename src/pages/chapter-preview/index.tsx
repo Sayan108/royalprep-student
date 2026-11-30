@@ -1,3 +1,5 @@
+import { ArrowLeft } from 'lucide-react'
+import { Icon } from '../../shared/ui/icon'
 import { LoadingState } from '../../shared/ui/loading-state'
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
@@ -30,7 +32,7 @@ export function ChapterPreview() {
   const item = chapters?.find(value => matches(value.name))
   const publishedNotes = notes?.find(value => matches(value.title))
   return <ScreenLayout><p className="screen-kicker">COURSE CATALOG</p>
-    <Link to="/course">← All chapters</Link>
+    <Link to="/course"><Icon icon={ArrowLeft}/> All chapters</Link>
     <ErrorMessage text={error}/>
     {(!chapters && !error) || (chapterNotesEnabled && !notes && !notesError) ? <LoadingState label="Loading chapter..."/> : item || publishedNotes ? <section className="screen-card workspace-section">
       <h1>{item?.name ?? publishedNotes?.title}</h1>

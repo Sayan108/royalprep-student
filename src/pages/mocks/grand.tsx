@@ -1,3 +1,5 @@
+import { ArrowLeft } from 'lucide-react'
+import { Icon } from '../../shared/ui/icon'
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { api } from '../../shared/api'
@@ -41,7 +43,7 @@ export function GrandMock() {
     finally { setBusy(false) }
   }
   return <ScreenLayout>
-    <div className="workspace-heading"><p><Link to="/app/mocks">← Mock exams</Link></p><h1>Global MRCS Grand Mock</h1><p>A free, ranked Paper 1 mock every Sunday.</p></div>
+    <div className="workspace-heading"><p><Link to="/app/mocks"><Icon icon={ArrowLeft}/> Mock exams</Link></p><h1>Global MRCS Grand Mock</h1><p>A free, ranked Paper 1 mock every Sunday.</p></div>
     <ErrorMessage text={error}/>
     {!event && !error && <LoadingState label="Loading Grand Mock…"/>}
     {event && <div className="screen-card tile-practice">

@@ -1,3 +1,5 @@
+import { ArrowRight, BookOpen, Brain, ClipboardPenLine, Puzzle, Timer, Trophy } from 'lucide-react'
+import { Icon } from '../../shared/ui/icon'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ErrorMessage } from '../../shared/ui/error-message'
@@ -74,21 +76,21 @@ export function Dashboard() {
       </Link>)}
     </section>
     <section className="workspace-section workspace-grid workspace-grid-two" aria-label="Mock exams">
-      <div className="screen-card tile-practice"><h2>⏱️ Daily Mock</h2><p>Take today’s challenge and compare your score.</p><Link className="gold-button" to="/app/daily-mock">Open Daily Mock</Link></div>
-      <div className="screen-card tile-plan"><h2>🧩 Custom mock</h2><p>Choose your chapters and sit a timed exam.</p><Link className="screen-button" to="/app/mocks/new">Create custom mock</Link></div>
-      <div className="screen-card tile-retain"><h2>🏆 Grand Mock</h2><p>Take a full ranked Paper 1 every Sunday.</p><Link className="outline-button" to="/app/mocks/grand">Open Grand Mock</Link></div>
+      <div className="screen-card tile-practice"><h2><Icon icon={Timer}/> Daily Mock</h2><p>Take today’s challenge and compare your score.</p><Link className="gold-button" to="/app/daily-mock">Open Daily Mock</Link></div>
+      <div className="screen-card tile-plan"><h2><Icon icon={Puzzle}/> Custom mock</h2><p>Choose your chapters and sit a timed exam.</p><Link className="screen-button" to="/app/mocks/new">Create custom mock</Link></div>
+      <div className="screen-card tile-retain"><h2><Icon icon={Trophy}/> Grand Mock</h2><p>Take a full ranked Paper 1 every Sunday.</p><Link className="outline-button" to="/app/mocks/grand">Open Grand Mock</Link></div>
       {goal && <div className="screen-card tile-learn"><h2>Daily study goal</h2><p>{goal.done}/{goal.target} questions · {goal.streak} day streak</p><progress className="workspace-progress" aria-label="Questions completed today" value={Math.min(goal.done, goal.target)} max={goal.target}/></div>}
     </section>
     <section className="workspace-section">
       <h2>Today’s study</h2>
       <div className="workspace-grid workspace-grid-three">
-        {chapterNotesEnabled && <Link className="screen-card workspace-tile tile-learn" to={recentChapter ? '/app/chapters/' + recentChapter.id : '/app/chapters'}><strong>📘 {recentChapter ? 'Continue reading' : 'Read a chapter'}</strong><p>{recentChapter?.title ?? 'Browse the chapter library'}</p></Link>}
-        <Link className="screen-card workspace-tile tile-practice" to="/app/practice"><strong>📝 Practise questions</strong><p>Choose a chapter or start mixed practice</p></Link>
-        <Link className="screen-card workspace-tile tile-retain" to="/app/mistakes"><strong>🧠 Retest your mistakes</strong><p>{mistakes === undefined ? 'Review questions you missed' : `${mistakes} to review`}</p></Link>
+        {chapterNotesEnabled && <Link className="screen-card workspace-tile tile-learn" to={recentChapter ? '/app/chapters/' + recentChapter.id : '/app/chapters'}><strong><Icon icon={BookOpen}/> {recentChapter ? 'Continue reading' : 'Read a chapter'}</strong><p>{recentChapter?.title ?? 'Browse the chapter library'}</p></Link>}
+        <Link className="screen-card workspace-tile tile-practice" to="/app/practice"><strong><Icon icon={ClipboardPenLine}/> Practise questions</strong><p>Choose a chapter or start mixed practice</p></Link>
+        <Link className="screen-card workspace-tile tile-retain" to="/app/mistakes"><strong><Icon icon={Brain}/> Retest your mistakes</strong><p>{mistakes === undefined ? 'Review questions you missed' : `${mistakes} to review`}</p></Link>
       </div>
     </section>
     {plan && <section className="screen-card workspace-section">
-      <div className="workspace-row"><h2>Upcoming study tasks</h2><Link to="/tools/planner">Open my plan →</Link></div>
+      <div className="workspace-row"><h2>Upcoming study tasks</h2><Link to="/tools/planner">Open my plan <Icon icon={ArrowRight}/></Link></div>
       <p>{plan.tasks.filter(task => task.done).length} of {plan.tasks.length} tasks completed.</p>
       {next.length > 0 && <ul>{next.map(task => <li key={task.id}>{task.title} · <time dateTime={task.dueDate}>{task.dueDate}</time></li>)}</ul>}
     </section>}

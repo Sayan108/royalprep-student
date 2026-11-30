@@ -1,3 +1,5 @@
+import { Bookmark, CircleHelp, Flag, Headphones, Layers, Repeat, Star, Video } from 'lucide-react'
+import { Icon } from '../../shared/ui/icon'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api } from '../../shared/api'
@@ -8,21 +10,21 @@ import { LearningResourceList } from '../../features/learning-resource-list'
 import { RadioPlayer } from '../../widgets/radio-player'
 
 const resources = [
-  { icon: '🔁', title: 'Revision Packs', text: 'Review the key points from each chapter', route: '/app/revise', tone: 'learn' },
-  { icon: '❓', title: 'Exam recalls', text: 'Revisit topics from previous sittings', route: '/app/recalls', tone: 'practice' },
-  { icon: '⭐', title: 'Fawzia sheet', text: 'Practise questions based on Fawzia sheet concepts', route: '/app/fawzia', tone: 'retain' },
-  { icon: '🃏', title: 'Flashcards', text: 'Use shared decks or review your own cards', route: '/app/flashcards', tone: 'plan' },
-  { icon: '🎧', title: 'RoyalPrep Radio', text: 'Listen to the free sample episode', route: '/app/audio', tone: 'learn' },
-  { icon: '🎥', title: 'Masterclass videos', text: 'Browse the planned lessons', route: '/app/videos', tone: 'practice' },
-  { icon: '🏁', title: 'Last week & exam eve', text: 'Plan your final review', route: '/app/lastweek', tone: 'retain' },
-  { icon: '🔖', title: 'Saved', text: 'Find the questions and resources you bookmarked', route: '/app/saved', tone: 'plan' },
+  { icon: Repeat, title: 'Revision Packs', text: 'Review the key points from each chapter', route: '/app/revise', tone: 'learn' },
+  { icon: CircleHelp, title: 'Exam recalls', text: 'Revisit topics from previous sittings', route: '/app/recalls', tone: 'practice' },
+  { icon: Star, title: 'Fawzia sheet', text: 'Practise questions based on Fawzia sheet concepts', route: '/app/fawzia', tone: 'retain' },
+  { icon: Layers, title: 'Flashcards', text: 'Use shared decks or review your own cards', route: '/app/flashcards', tone: 'plan' },
+  { icon: Headphones, title: 'RoyalPrep Radio', text: 'Listen to the free sample episode', route: '/app/audio', tone: 'learn' },
+  { icon: Video, title: 'Masterclass videos', text: 'Browse the planned lessons', route: '/app/videos', tone: 'practice' },
+  { icon: Flag, title: 'Last week & exam eve', text: 'Plan your final review', route: '/app/lastweek', tone: 'retain' },
+  { icon: Bookmark, title: 'Saved', text: 'Find the questions and resources you bookmarked', route: '/app/saved', tone: 'plan' },
 ]
 
 export function LearningResources() {
   return <ScreenLayout>
     <div className="workspace-heading"><h1>Learning resources</h1><p>Choose a resource for your next study session.</p></div>
     <div className="workspace-grid">{resources.map(resource => <Link className={`screen-card workspace-tile tile-${resource.tone}`} to={resource.route} key={resource.route}>
-      <strong><span aria-hidden="true">{resource.icon}</span> {resource.title}</strong><p>{resource.text}</p>
+      <strong><Icon icon={resource.icon}/> {resource.title}</strong><p>{resource.text}</p>
     </Link>)}</div>
     <section className="workspace-section"><h2>Published resources</h2><LearningResourceList/></section>
   </ScreenLayout>

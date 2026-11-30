@@ -1,3 +1,5 @@
+import { ArrowLeft } from 'lucide-react'
+import { Icon } from '../../shared/ui/icon'
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { api } from '../../shared/api'
@@ -35,7 +37,7 @@ export function PracticeBuilder() {
 
   return <ScreenLayout>
     <div className="workspace-heading">
-      <p><Link to="/app/practice">← Practice</Link></p>
+      <p><Link to="/app/practice"><Icon icon={ArrowLeft}/> Practice</Link></p>
       <h1>Build a practice set</h1>
       <p>Get feedback as you go. For a timed test, <Link to="/app/mocks/new">create a custom mock</Link>.</p>
     </div>

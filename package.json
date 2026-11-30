@@ -16,6 +16,7 @@
     "@capacitor/core": "^8.6.2",
     "@reduxjs/toolkit": "^2.2.0",
     "axios": "^1.7.9",
+    "lucide-react": "^1.84.0",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
     "react-redux": "^9.1.0",

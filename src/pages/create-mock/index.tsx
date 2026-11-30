@@ -1,3 +1,5 @@
+import { ArrowLeft } from 'lucide-react'
+import { Icon } from '../../shared/ui/icon'
 import { LoadingState } from '../../shared/ui/loading-state'
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
@@ -36,7 +38,7 @@ export function CreateMock() {
     finally { setBusy(false) }
   }
   return <ScreenLayout><p className="screen-kicker">CUSTOM MOCK</p><h1>Create a mock</h1><p>Select chapters and choose how many questions to take under a server-enforced timer.</p>
-    <Link to="/app/mocks">← All mocks</Link><ErrorMessage text={error}/>
+    <Link to="/app/mocks"><Icon icon={ArrowLeft}/> All mocks</Link><ErrorMessage text={error}/>
     {!chapters && !error ? <LoadingState label="Loading chapters..."/> : chapters && <form className="screen-card mock-builder" onSubmit={start}>
       <fieldset disabled={busy}><legend>Chapters</legend>
         {chapters.length ? chapters.map(chapter => <label className="check" key={chapter.name}><input type="checkbox" checked={selected.includes(chapter.name)} onChange={event => {

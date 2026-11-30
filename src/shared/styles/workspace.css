@@ -53,7 +53,6 @@
 .screen-layout:not(.screen-admin) .screen-content h2 { font: 700 1.36rem/1.18 var(--font-head); }
 .student-workspace .screen-sidebar { border-color: var(--line); }
 .student-workspace .screen-sidebar a { display: flex; gap: 10px; align-items: flex-start; padding: 9px 12px; }
-.student-workspace .screen-sidebar a > span { flex: 0 0 20px; }
 .student-workspace .screen-sidebar a:is(:hover, .active) { background: var(--cream); }
 .student-workspace .screen-sidebar .sidebar-label { margin: 14px 12px 6px; text-transform: uppercase; }
 .sidebar-sign-out { margin: 16px 0 0 12px; }
@@ -164,7 +163,7 @@
   }
   .student-tabbar a { flex: 1; min-width: 0; padding: 6px 2px 8px; text-align: center; font-size: .75rem; font-weight: 800; color: #555e73; }
   .student-tabbar a.active { color: var(--navy); background: var(--gold-soft); }
-  .student-tabbar span { display: block; font-size: 1.25rem; }
+  .student-tabbar .ui-icon { display: block; margin: 0 auto 3px; }
 }
 @media (max-width: 600px) {
   .header-goal { display: none; }

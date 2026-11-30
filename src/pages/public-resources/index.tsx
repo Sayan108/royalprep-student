@@ -1,3 +1,5 @@
+import { ArrowLeft, ArrowRight } from 'lucide-react'
+import { Icon } from '../../shared/ui/icon'
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { api } from '../../shared/api'
@@ -69,7 +71,7 @@ export function CourseCatalog() {
   const filtered = chapters?.filter(item => `${item.title} ${item.subject ?? ''} ${item.code ?? ''}`.toLowerCase().includes(query.trim().toLowerCase()))
   return <ScreenLayout navigation={false}>
     <div className="public-page">
-      <p><Link to={chapter ? '/mrcs-part-a' : '/'}>← {chapter ? 'All chapters' : 'RoyalPrep home'}</Link></p>
+      <p><Link to={chapter ? '/mrcs-part-a' : '/'}><Icon icon={ArrowLeft}/> {chapter ? 'All chapters' : 'RoyalPrep home'}</Link></p>
       <div className="workspace-heading"><h1>{selected?.title ?? 'MRCS Part A'}</h1><p>{selected?.summary ?? 'Explore the chapter notes, practice questions and timed mocks for MRCS Part A.'}</p></div>
       <ErrorMessage text={error}/>
       {!chapters && !error && <LoadingState label="Loading the course…"/>}
@@ -135,7 +137,7 @@ export function PublicResources({ page }: { page: PublicPage }) {
   const legal = page === 'privacy' || page === 'terms' || page === 'delivery' || page === 'refunds' ? policy[page] : undefined
   return <ScreenLayout navigation={false}>
     <div className="public-page">
-      <p><Link to="/">← RoyalPrep home</Link></p>
+      <p><Link to="/"><Icon icon={ArrowLeft}/> RoyalPrep home</Link></p>
       <div className="workspace-heading"><h1>{titles[page]}</h1></div>
       {page === 'dates' && <>
         <p>England sittings listed by the Royal College of Surgeons. Check its site for application status and fees.</p>
@@ -153,7 +155,7 @@ export function PublicResources({ page }: { page: PublicPage }) {
       {page === 'about' && <article className="screen-card workspace-row"><img className="public-founder" src={founder} alt="Dr Bismoy Mondal" width="112" height="112"/><div><h2>Dr Bismoy Mondal</h2><p>Consultant neurosurgeon, medical author and founder of RoyalPrep.</p><p>RoyalPrep is written by surgeons who have passed the MRCS.</p></div></article>}
       {page === 'contact' && <section className="screen-card"><h2>RoyalPrep support</h2><p><a href="mailto:support@royalprep.in">support@royalprep.in</a></p><p>Include your order reference when asking about a payment.</p></section>}
       {page === 'faq' && <section className="screen-card public-faq">{faq.map(([question, answer]) => <details key={question}><summary>{question}</summary><p>{answer}</p></details>)}</section>}
-      {(page === 'free' || page === 'blog') && <div className="workspace-grid">{guides.slice(0, page === 'blog' ? 3 : guides.length).map(([path, label]) => <Link className="screen-card workspace-tile" key={path} to={path}><strong>{label} →</strong></Link>)}</div>}
+      {(page === 'free' || page === 'blog') && <div className="workspace-grid">{guides.slice(0, page === 'blog' ? 3 : guides.length).map(([path, label]) => <Link className="screen-card workspace-tile" key={path} to={path}><strong>{label} <Icon icon={ArrowRight}/></strong></Link>)}</div>}
       {page === 'free' && <div className="workspace-section"><FreeQuestion/><LeadForm source="study-plan"/></div>}
       {page === 'radio' && <><p>Learn on the move with story-style revision audio.</p><RadioPlayer/><p><Link to="/app/audio">Open the student audio library</Link></p></>}
       {legal && <article className="screen-card">{legal.blocks.map(([heading, copy]) => <section key={heading}><h2>{heading}</h2><p>{copy}</p></section>)}</article>}

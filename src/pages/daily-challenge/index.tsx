@@ -1,3 +1,5 @@
+import { ArrowLeft } from 'lucide-react'
+import { Icon } from '../../shared/ui/icon'
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api } from '../../shared/api'
@@ -114,7 +116,7 @@ export function DailyChallenge({ mock = false }: { mock?: boolean }) {
 
   return <ScreenLayout>
     <div className="workspace-heading">
-      <p><Link to={mock ? '/app/mocks' : '/app/practice'}>← {mock ? 'Mock exams' : 'Practice'}</Link></p>
+      <p><Link to={mock ? '/app/mocks' : '/app/practice'}><Icon icon={ArrowLeft}/> {mock ? 'Mock exams' : 'Practice'}</Link></p>
       <h1>{mock ? 'Daily Mock' : 'Daily quiz'}</h1>
       <p>{mock ? 'Take today’s timed challenge and compare your score.' : 'Build a daily habit with a focused question set.'}</p>
     </div>

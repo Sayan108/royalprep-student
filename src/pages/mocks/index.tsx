@@ -1,3 +1,5 @@
+import { ArrowRight, Puzzle, Timer, Trophy } from 'lucide-react'
+import { Icon } from '../../shared/ui/icon'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { LoadingState } from '../../shared/ui/loading-state'
@@ -44,12 +46,12 @@ export function Mocks() {
   return <ScreenLayout>
     <div className="workspace-heading"><h1>Mock exams</h1><p>Take the Daily Mock or build a timed practice exam from your chosen chapters.</p></div>
     <div className="workspace-grid workspace-grid-two">
-      <section className="screen-card tile-practice"><h2>⏱️ Daily Mock</h2><p>Complete today’s timed set and view the leaderboard.</p><Link className="gold-button" to="/app/daily-mock">Open Daily Mock</Link></section>
-      <section className="screen-card tile-plan"><h2>🧩 Custom mock</h2><p>Choose the chapters, question count and duration.</p><Link className="screen-button" to="/app/mocks/new">Create custom mock</Link></section>
-      <section className="screen-card tile-retain"><h2>🏆 Grand Mock</h2><p>Sit Sunday’s full Paper 1 and see your rank.</p><Link className="gold-button" to="/app/mocks/grand">Open Grand Mock</Link></section>
+      <section className="screen-card tile-practice"><h2><Icon icon={Timer}/> Daily Mock</h2><p>Complete today’s timed set and view the leaderboard.</p><Link className="gold-button" to="/app/daily-mock">Open Daily Mock</Link></section>
+      <section className="screen-card tile-plan"><h2><Icon icon={Puzzle}/> Custom mock</h2><p>Choose the chapters, question count and duration.</p><Link className="screen-button" to="/app/mocks/new">Create custom mock</Link></section>
+      <section className="screen-card tile-retain"><h2><Icon icon={Trophy}/> Grand Mock</h2><p>Sit Sunday’s full Paper 1 and see your rank.</p><Link className="gold-button" to="/app/mocks/grand">Open Grand Mock</Link></section>
     </div>
     <section className="workspace-section">
-      <div className="workspace-row"><h2>Mock history</h2><Link to="/app/results">My performance →</Link></div>
+      <div className="workspace-row"><h2>Mock history</h2><Link to="/app/results">My performance <Icon icon={ArrowRight}/></Link></div>
       <ErrorMessage text={error}/>
       {error && <button className="outline-button" type="button" onClick={() => { setError(''); setRequest(value => value + 1) }}>Try again</button>}
       {!attempts && !error && <LoadingState label="Loading attempts…"/>}

@@ -1,3 +1,5 @@
+import { ArrowRight, Brain, SlidersHorizontal, Target, Timer } from 'lucide-react'
+import { Icon } from '../../shared/ui/icon'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api } from '../../shared/api'
@@ -24,12 +26,12 @@ export function PracticeHub() {
   return <ScreenLayout>
     <div className="workspace-heading"><h1>Practice</h1><p>{count === undefined ? 'Choose how you want to practise.' : `${count.toLocaleString()} published single-best-answer questions.`}</p></div>
     <div className="workspace-grid">
-      <Link className="screen-card workspace-tile tile-practice" to="/app/practice/new"><strong>🎛️ Custom practice</strong><p>Choose your chapters, question count and filters</p></Link>
-      <Link className="screen-card workspace-tile tile-learn" to="/app/daily-quiz"><strong>🎯 Daily quiz</strong><p>Take today’s quiz</p></Link>
-      <Link className="screen-card workspace-tile tile-plan" to="/app/mocks"><strong>⏱️ Mock exams</strong><p>Build a timed mock or take the Daily Mock</p></Link>
-      <Link className="screen-card workspace-tile tile-retain" to="/app/mistakes"><strong>🧠 My Mistakes</strong><p>Revisit questions you missed</p></Link>
+      <Link className="screen-card workspace-tile tile-practice" to="/app/practice/new"><strong><Icon icon={SlidersHorizontal}/> Custom practice</strong><p>Choose your chapters, question count and filters</p></Link>
+      <Link className="screen-card workspace-tile tile-learn" to="/app/daily-quiz"><strong><Icon icon={Target}/> Daily quiz</strong><p>Take today’s quiz</p></Link>
+      <Link className="screen-card workspace-tile tile-plan" to="/app/mocks"><strong><Icon icon={Timer}/> Mock exams</strong><p>Build a timed mock or take the Daily Mock</p></Link>
+      <Link className="screen-card workspace-tile tile-retain" to="/app/mistakes"><strong><Icon icon={Brain}/> My Mistakes</strong><p>Revisit questions you missed</p></Link>
     </div>
-    <p><Link className="outline-button" to="/practice">Start mixed practice →</Link></p>
+    <p><Link className="outline-button" to="/practice">Start mixed practice <Icon icon={ArrowRight}/></Link></p>
     <section className="workspace-section">
       <h2>Quick start by chapter</h2>
       <label className="library-search">Find a chapter<input type="search" value={search} onChange={event => setSearch(event.target.value)} placeholder="Search by chapter"/></label>

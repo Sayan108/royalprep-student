@@ -1,3 +1,5 @@
+import { ArrowLeft } from 'lucide-react'
+import { Icon } from '../../shared/ui/icon'
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { api } from '../../shared/api/index'
@@ -20,7 +22,7 @@ export function RevisionPack() {
     return () => controller.abort()
   }, [code])
   return <ScreenLayout>
-    <p><Link to="/app/revise">← Revision Packs</Link></p>
+    <p><Link to="/app/revise"><Icon icon={ArrowLeft}/> Revision Packs</Link></p>
     <h1>{pack?.title ?? 'Revision pack'}</h1>
     <ErrorMessage text={error}/>
     {!pack && !error ? <LoadingState label="Loading revision pack..."/> : pack && <SandboxedDocument title={`${pack.title} revision pack`} documentHtml={pack.documentHtml} allowScripts/>}

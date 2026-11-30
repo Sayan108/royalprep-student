@@ -46,7 +46,7 @@
 .home-section { padding-block: 38px; scroll-margin-top: 64px; }
 .home-section > p { margin: 8px 0 15px; }
 .home-feature { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 20px; padding: 22px; border: 1px solid #e8d08a; border-radius: 16px; background: linear-gradient(120deg, #fff8e5, #fffdf6); }
-.home-feature-icon { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 12px; background: var(--gold-soft); font-size: 1.6rem; }
+.home-feature-icon { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 12px; background: var(--gold-soft); color: var(--navy); }
 .home-feature > div, .home-about > div { flex: 1 1 280px; }
 .home-feature h2 { font-size: clamp(1.5rem, 3vw, 2rem); }
 .home-feature p, .home-about p { margin: 6px 0 0; }

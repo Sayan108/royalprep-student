@@ -1,3 +1,5 @@
+import { Bell } from 'lucide-react'
+import { Icon } from '../../shared/ui/icon'
 import type { ReactNode } from 'react'
 import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
@@ -94,7 +96,7 @@ export function ScreenLayout({ children, admin = false, navigation = true }: { c
         <span className="header-badge">{admin ? 'Admin' : 'MRCS Part A'}</span>
         {!admin && navigation && !signedIn && <Link className="screen-public-sign-in" to="/sign-in">Log in</Link>}
         {studentWorkspace && <Link className="screen-inbox-link" to="/app/notifications" aria-label={unreadNotifications ? `Inbox, ${unreadNotifications} unread` : 'Inbox'}>
-          <span aria-hidden="true">🔔</span>{unreadNotifications > 0 && <span className="notification-count" aria-hidden="true">{unreadNotifications}</span>}
+          <Icon icon={Bell} size={18}/>{unreadNotifications > 0 && <span className="notification-count" aria-hidden="true">{unreadNotifications}</span>}
         </Link>}
         {showSidebar && <button ref={menuButton} className="screen-menu-toggle" type="button" aria-expanded={menuOpen} aria-controls="screen-navigation" onClick={() => setMenuOpen(value => !value)}>{menuOpen ? 'Close' : 'Menu'}</button>}
       </div>
@@ -111,7 +113,7 @@ export function ScreenLayout({ children, admin = false, navigation = true }: { c
             {group.label && <p className="sidebar-label">{group.label}</p>}
             {group.items.map(item => <NavLink to={item.to} key={item.to} end={item.end}
               className={item.to === '/app/practice' && location.pathname === '/practice' ? 'active' : undefined}>
-              <span aria-hidden="true">{item.icon}</span>{item.label}
+              <Icon icon={item.icon} size={18}/>{item.label}
             </NavLink>)}
           </div>)}
           <button className="outline-button sidebar-sign-out" type="button" onClick={() => void signOut()} disabled={signingOut}>{signingOut ? 'Signing out…' : 'Sign out'}</button>
@@ -123,7 +125,7 @@ export function ScreenLayout({ children, admin = false, navigation = true }: { c
     {studentWorkspace && <nav className="student-tabbar" aria-label="Quick navigation">
       {studentTabs.map(item => <NavLink to={item.to} key={item.to} end={item.end}
         className={item.to === '/app/practice' && location.pathname === '/practice' ? 'active' : undefined}>
-        <span aria-hidden="true">{item.icon}</span>{item.label}
+        <Icon icon={item.icon} size={20}/>{item.label}
       </NavLink>)}
     </nav>}
   </div>

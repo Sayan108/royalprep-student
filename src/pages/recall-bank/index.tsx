@@ -1,3 +1,5 @@
+import { ArrowLeft } from 'lucide-react'
+import { Icon } from '../../shared/ui/icon'
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { api } from '../../shared/api/index'
@@ -94,7 +96,7 @@ export function RecallBank({ bank }: { bank?: 'recall' | 'fawzia' }) {
   }
   if (!validSource) return <ScreenLayout><p>Unknown recall bank.</p><Link to="/app/resources">Learning resources</Link></ScreenLayout>
   return <ScreenLayout>
-    <p><Link to="/app/resources">← Learning resources</Link></p>
+    <p><Link to="/app/resources"><Icon icon={ArrowLeft}/> Learning resources</Link></p>
     <h1>{source === 'recall' ? 'Recall questions' : 'Fawzia questions'}</h1>
     <p>{progress.length} studied · {progress.filter(item => item.correct).length} correct on last attempt · {progress.filter(item => item.dueAt <= Date.now()).length} cards due</p>
     <div className="workspace-actions" role="group" aria-label="Recall study mode">
