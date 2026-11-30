@@ -8,6 +8,7 @@ import type { ChapterSummary } from '../../entities/chapter'
 import { api } from '../../shared/api/index'
 
 type Chapter = { name: string; questionCount: number }
+const slug = (value: string) => value.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
 
 export function ChapterPreview() {
   const { chapter } = useParams()
@@ -25,16 +26,19 @@ export function ChapterPreview() {
     }
     return () => controller.abort()
   }, [])
-  const item = chapters?.find(value => value.name === chapter)
-  const publishedNotes = notes?.find(value => value.title === chapter)
+  const matches = (title: string) => title === chapter || Boolean(chapter && slug(title) === slug(chapter))
+  const item = chapters?.find(value => matches(value.name))
+  const publishedNotes = notes?.find(value => matches(value.title))
   return <ScreenLayout><p className="screen-kicker">COURSE CATALOG</p>
     <Link to="/course">← All chapters</Link>
     <ErrorMessage text={error}/>
-    {!chapters && !error ? <LoadingState label="Loading chapter..."/> : item ? <section className="screen-card">
-      <h1>{item.name}</h1>
-      <p>{item.questionCount} published practice {item.questionCount === 1 ? 'question' : 'questions'} available.</p>
-      {chapterNotesEnabled && publishedNotes ? <p><Link className="outline-button" to={'/app/chapters/' + publishedNotes.id}>Read published chapter notes</Link></p> : chapterNotesEnabled && notesError ? <p>Chapter notes are currently unavailable.</p> : <p>Chapter notes and approved samples are not available yet.</p>}
-      <Link className="screen-button" to={'/practice?chapter=' + encodeURIComponent(item.name)}>Practice this chapter</Link>
+    {(!chapters && !error) || (chapterNotesEnabled && !notes && !notesError) ? <LoadingState label="Loading chapter..."/> : item || publishedNotes ? <section className="screen-card workspace-section">
+      <h1>{item?.name ?? publishedNotes?.title}</h1>
+      {item && <p>{item.questionCount} published practice {item.questionCount === 1 ? 'question' : 'questions'} available.</p>}
+      <div className="workspace-actions">
+        {publishedNotes && <Link className="outline-button" to={'/app/chapters/' + publishedNotes.id}>Read chapter notes</Link>}
+        {item && <Link className="screen-button" to={'/practice?chapter=' + encodeURIComponent(item.name)}>Practice this chapter</Link>}
+      </div>
     </section> : !error && <section className="screen-card"><h1>Chapter not found</h1><p>This chapter is not currently published.</p></section>}
   </ScreenLayout>
 }

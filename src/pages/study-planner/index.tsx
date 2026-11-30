@@ -1,7 +1,8 @@
 import { SnackbarMessage } from '../../shared/ui/snackbar'
 import { LoadingState } from '../../shared/ui/loading-state'
 import { useCallback, useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
+import { randomId } from '../../shared/id'
 import { ScreenLayout } from '../../widgets/screen-layout/index'
 import { ErrorMessage } from '../../shared/ui/error-message/index'
 import type { StoredStudyPlan, StudyPlan, StudyTask } from '../../entities/study-plan'
@@ -13,11 +14,13 @@ const today = () => new Date().toISOString().slice(0, 10)
 const weekdays = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
 
 export function StudyPlanner() {
+  const [params] = useSearchParams()
+  const requestedDate = params.get('date') ?? ''
   const [chapters, setChapters] = useState<Chapter[]>([])
   const [plan, setPlan] = useState<StudyPlan | null>(null)
   const [savedPlan, setSavedPlan] = useState<StudyPlan | null>(null)
   const [version, setVersion] = useState(0)
-  const [targetDate, setTargetDate] = useState('')
+  const [targetDate, setTargetDate] = useState(() => /^\d{4}-\d{2}-\d{2}$/.test(requestedDate) ? requestedDate : '')
   const [studyDays, setStudyDays] = useState([1, 2, 3, 4])
   const [hoursPerWeek, setHoursPerWeek] = useState(8)
   const [signedIn, setSignedIn] = useState(Boolean(sessionStorage.getItem('rp-student')))
@@ -68,7 +71,7 @@ export function StudyPlanner() {
     if (!dates.length) { setError('No selected study days occur before the target date.'); return }
     if (plan && !window.confirm('Replace the current plan with a new proposal?')) return
     const tasks = chapters.map((chapter, index) => ({
-      id: crypto.randomUUID(), chapter: chapter.name, title: `Review ${chapter.name}`,
+      id: randomId(), chapter: chapter.name, title: `Review ${chapter.name}`,
       dueDate: dates[Math.ceil((index + 1) * dates.length / chapters.length) - 1],
       done: false,
     }))

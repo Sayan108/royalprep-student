@@ -1,5 +1,6 @@
 import { SnackbarMessage } from '../../shared/ui/snackbar'
 import { LoadingState } from '../../shared/ui/loading-state'
+import { randomId } from '../../shared/id'
 import { useCallback, useEffect, useState } from 'react'
 import { ErrorMessage } from '../../shared/ui/error-message/index'
 import { ScreenLayout } from '../../widgets/screen-layout/index'
@@ -21,7 +22,7 @@ function SharedFlashcards() {
   useEffect(() => {
     const controller = new AbortController()
     setError(''); setDecks(undefined)
-    api<SharedDeck[]>('/public/flashcard-decks', { signal: controller.signal })
+    api<SharedDeck[]>('/student/flashcard-decks', { signal: controller.signal }, false, true)
       .then(setDecks)
       .catch(e => { if (!controller.signal.aborted) setError(e instanceof Error ? e.message : 'Unable to load shared decks.') })
     return () => controller.abort()
@@ -122,7 +123,7 @@ export function Flashcards() {
       {visible.length ? <ul className="flash-list">{visible.map(card => <li className="screen-card" key={card.id}><div className="flash-card-head"><strong>{card.chapter}</strong><small>{card.dueAt <= now ? 'Due now' : `Due ${new Date(card.dueAt).toLocaleString()}`}</small></div>
         <p className="flash-text">{flipped.includes(card.id) ? card.back : card.front}</p><div className="flash-actions"><button className="outline-button" type="button" onClick={() => setFlipped(current => current.includes(card.id) ? current.filter(id => id !== card.id) : [...current, card.id])}>{flipped.includes(card.id) ? 'Show front' : 'Show answer'}</button>
           <button className="outline-button" type="button" disabled={busy || Boolean(pending)} onClick={() => remove(card)}>Remove</button></div>
-        {flipped.includes(card.id) && <div className="flash-actions" aria-label="Rate your recall">{(['again', 'hard', 'good', 'easy'] as const).map(rating => <button className="outline-button" type="button" key={rating} disabled={busy || Boolean(pending)} onClick={() => review({ cardId: card.id, eventId: crypto.randomUUID(), expectedVersion: card.version, rating })}>{rating[0].toUpperCase() + rating.slice(1)}</button>)}</div>}
+        {flipped.includes(card.id) && <div className="flash-actions" aria-label="Rate your recall">{(['again', 'hard', 'good', 'easy'] as const).map(rating => <button className="outline-button" type="button" key={rating} disabled={busy || Boolean(pending)} onClick={() => review({ cardId: card.id, eventId: randomId(), expectedVersion: card.version, rating })}>{rating[0].toUpperCase() + rating.slice(1)}</button>)}</div>}
       </li>)}</ul> : <section className="screen-card"><p>{cards.length ? 'No cards match this filter or are due now.' : 'No personal flashcards yet. Create one above.'}</p></section>}
     </>}
   </ScreenLayout>

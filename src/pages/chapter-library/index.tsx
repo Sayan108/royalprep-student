@@ -50,10 +50,10 @@ export function ChapterLibrary() {
     <ErrorMessage text={error}/>
     {error && <button className="outline-button" type="button" onClick={load} disabled={loading}>Try again</button>}
     {loading && <LoadingState label="Loading chapters..."/>}
-    {filtered.length ? <ul className="unified-chapters">
-      {filtered.map(chapter => <li key={chapter.name.toLowerCase()}>
-        <strong>{chapter.name}</strong><div>
-          {chapter.notes.map((note, index) => <Link className="outline-button" key={note.id} to={'/app/chapters/' + note.id}>Read{chapter.notes.length > 1 ? ` ${index + 1}` : ''}</Link>)}
+    {filtered.length ? <ul className="workspace-grid workspace-list">
+      {filtered.map(chapter => <li className="screen-card" key={chapter.name.toLowerCase()}>
+        <h2>{chapter.name}</h2><div className="workspace-actions">
+          {chapter.notes.map((note, index) => <Link className="screen-button" key={note.id} to={'/app/chapters/' + note.id}>Read notes{chapter.notes.length > 1 ? ` ${index + 1}` : ''}</Link>)}
           {chapter.practice && <Link className="outline-button" to={'/practice?chapter=' + encodeURIComponent(chapter.practice.name)}>Practice ({chapter.practice.questionCount})</Link>}
         </div>
       </li>)}

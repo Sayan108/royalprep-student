@@ -1,33 +1,84 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { api } from '../../shared/api/index'
-import { ErrorMessage } from '../../shared/ui/error-message/index'
+import { api } from '../../shared/api'
+import { ErrorMessage } from '../../shared/ui/error-message'
 import { LoadingState } from '../../shared/ui/loading-state'
-import { ScreenLayout } from '../../widgets/screen-layout/index'
+import { ScreenLayout } from '../../widgets/screen-layout'
+import { LearningResourceList } from '../../features/learning-resource-list'
+import { RadioPlayer } from '../../widgets/radio-player'
 
-type Resource = { id: string; kind: string; title: string; summary: string; body: string }
-type Deck = { id: string; title: string; description: string; cards: { id: string; front: string; back: string }[] }
-type Pack = { chapterCode: string; title: string }
-const labels: Record<string, string> = { 'revision-pack': 'Revision Packs', radio: 'RoyalPrep Radio', masterclass: 'Masterclass videos', 'mixed-bag': 'Mixed Bag recalls', 'fawzia-sheet': 'Fawzia sheets', 'last-week': 'Last week', 'exam-eve': 'Exam eve' }
+const resources = [
+  { icon: '🔁', title: 'Revision Packs', text: 'Review the key points from each chapter', route: '/app/revise', tone: 'learn' },
+  { icon: '❓', title: 'Exam recalls', text: 'Revisit topics from previous sittings', route: '/app/recalls', tone: 'practice' },
+  { icon: '⭐', title: 'Fawzia sheet', text: 'Practise questions based on Fawzia sheet concepts', route: '/app/fawzia', tone: 'retain' },
+  { icon: '🃏', title: 'Flashcards', text: 'Use shared decks or review your own cards', route: '/app/flashcards', tone: 'plan' },
+  { icon: '🎧', title: 'RoyalPrep Radio', text: 'Listen to the free sample episode', route: '/app/audio', tone: 'learn' },
+  { icon: '🎥', title: 'Masterclass videos', text: 'Browse the planned lessons', route: '/app/videos', tone: 'practice' },
+  { icon: '🏁', title: 'Last week & exam eve', text: 'Plan your final review', route: '/app/lastweek', tone: 'retain' },
+  { icon: '🔖', title: 'Saved', text: 'Find the questions and resources you bookmarked', route: '/app/saved', tone: 'plan' },
+]
 
 export function LearningResources() {
-  const [resources, setResources] = useState<Resource[]>()
-  const [saved, setSaved] = useState<string[]>([])
-  const [decks, setDecks] = useState<Deck[]>([])
-  const [error, setError] = useState('')
+  return <ScreenLayout>
+    <div className="workspace-heading"><h1>Learning resources</h1><p>Choose a resource for your next study session.</p></div>
+    <div className="workspace-grid">{resources.map(resource => <Link className={`screen-card workspace-tile tile-${resource.tone}`} to={resource.route} key={resource.route}>
+      <strong><span aria-hidden="true">{resource.icon}</span> {resource.title}</strong><p>{resource.text}</p>
+    </Link>)}</div>
+    <section className="workspace-section"><h2>Published resources</h2><LearningResourceList/></section>
+  </ScreenLayout>
+}
+
+type Pack = { chapterCode: string; title: string }
+
+export function RevisionPacks() {
   const [packs, setPacks] = useState<Pack[]>()
-  const [packError, setPackError] = useState('')
-  const load = useCallback(async () => { try { const [items, savedItems, sharedDecks] = await Promise.all([api<Resource[]>('/public/learning-resources'), api<Resource[]>('/student/saved-resources', {}, false, true), api<Deck[]>('/public/flashcard-decks')]); setResources(items); setSaved(savedItems.map(item => item.id)); setDecks(sharedDecks) } catch (e) { setError((e as Error).message) } }, [])
-  useEffect(() => { void load() }, [load])
-  const loadPacks = useCallback(async () => {
-    setPackError('')
-    try { setPacks(await api<Pack[]>('/student/handover/revision-packs', {}, false, true)) }
-    catch (e) { setPackError(e instanceof Error ? e.message : 'Unable to load revision packs.') }
+  const [error, setError] = useState('')
+  const [query, setQuery] = useState('')
+  useEffect(() => {
+    const controller = new AbortController()
+    api<Pack[]>('/student/handover/revision-packs', { signal: controller.signal }, false, true).then(setPacks).catch((error: Error) => {
+      if (!controller.signal.aborted) setError(error.message)
+    })
+    return () => controller.abort()
   }, [])
-  useEffect(() => { void loadPacks() }, [loadPacks])
-  async function toggle(id: string) { const next = !saved.includes(id); await api(`/student/saved-resources/${id}`, { method: 'PUT', body: JSON.stringify({ saved: next }) }, false, true); setSaved(current => next ? [...current, id] : current.filter(item => item !== id)) }
-  return <ScreenLayout><p className="screen-kicker">LEARN AND RETAIN</p><h1>Learning resources</h1><p>Use the shared content library and save resources for later.</p>
-    <section><h2>Recall banks</h2><p><Link className="outline-button" to="/app/resources/recalls/recall">Recall questions</Link>{' '}<Link className="outline-button" to="/app/resources/recalls/fawzia">Fawzia questions</Link></p></section>
-    <section><h2>Chapter revision packs</h2><ErrorMessage text={packError}/>{packError && <button className="outline-button" type="button" onClick={() => void loadPacks()}>Retry</button>}{!packs && !packError ? <LoadingState label="Loading revision packs..."/> : packs && (packs.length ? <ul>{packs.map(pack => <li key={pack.chapterCode}><Link to={'/app/resources/revision-packs/' + encodeURIComponent(pack.chapterCode)}>{pack.title}</Link></li>)}</ul> : <p>No revision packs are available yet.</p>)}</section>
-    <ErrorMessage text={error}/>{!resources && !error ? <LoadingState label="Loading resources..."/> : resources && <><div className="dashboard-grid">{resources.map(resource => <article className="screen-card" key={resource.id}><p className="screen-kicker">{labels[resource.kind] ?? resource.kind}</p><h2>{resource.title}</h2><p>{resource.summary}</p><details><summary>Open resource</summary><p style={{ whiteSpace: 'pre-wrap' }}>{resource.body}</p></details><button className="outline-button" type="button" onClick={() => void toggle(resource.id)}>{saved.includes(resource.id) ? 'Remove from saved' : 'Save resource'}</button></article>)}</div><h2>Shared flashcard decks</h2><div className="dashboard-grid">{decks.map(deck => <article className="screen-card" key={deck.id}><h3>{deck.title}</h3><p>{deck.description}</p><p>{deck.cards.length} cards available</p></article>)}</div></>}</ScreenLayout>
+  const filtered = packs?.filter(pack => `${pack.title} ${pack.chapterCode}`.toLowerCase().includes(query.trim().toLowerCase()))
+  return <ScreenLayout>
+    <div className="workspace-heading"><h1>Revision Packs</h1><p>Review a chapter’s key points and test your recall.</p></div>
+    <label className="library-search">Find a pack<input type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder="Search by chapter or code"/></label>
+    <ErrorMessage text={error}/>
+    {!packs && !error && <LoadingState label="Loading revision packs…"/>}
+    {filtered && (filtered.length ? <div className="workspace-grid">{filtered.map(pack => <Link className="screen-card workspace-tile tile-retain" to={`/app/revise/${encodeURIComponent(pack.chapterCode)}`} key={pack.chapterCode}><p>{pack.chapterCode}</p><strong>{pack.title}</strong></Link>)}</div> :
+      <p>{packs?.length ? 'No revision packs match your search.' : 'No revision packs are available yet.'}</p>)}
+    <section className="workspace-section"><LearningResourceList kinds="revision-pack"/></section>
+  </ScreenLayout>
+}
+
+export function Radio() {
+  return <ScreenLayout>
+    <div className="workspace-heading"><h1>RoyalPrep Radio</h1><p>Listen to story-style revision between study sessions.</p></div>
+    <RadioPlayer/>
+    <section className="workspace-section"><LearningResourceList kinds="radio"/></section>
+  </ScreenLayout>
+}
+
+const reviewPlan = [
+  'Take a timed mock and review every missed question.',
+  'Read Revision Packs for your three weakest chapters.',
+  'Review anatomy flashcards and exam recalls.',
+  'Take another timed mock and compare your results.',
+  'Review physiology and pathology Revision Packs.',
+  'Revisit your mistakes and any flagged questions.',
+  'Keep revision light and prepare for exam day.',
+]
+const examChecklist = ['Check your booking confirmation', 'Check your college’s identification requirements', 'Plan your route to the test centre', 'Set an alarm and prepare what you need']
+
+export function LastWeek() {
+  return <ScreenLayout>
+    <div className="workspace-heading"><h1>Last week & exam eve</h1><p>Make a plan for your final seven days of revision.</p></div>
+    <div className="workspace-grid workspace-grid-two">
+      <section className="screen-card"><h2>The last seven days</h2><ol>{reviewPlan.map(item => <li key={item}>{item}</li>)}</ol></section>
+      <section className="screen-card"><h2>Exam-eve checklist</h2>{examChecklist.map(item => <label className="check" key={item}><input type="checkbox"/>{item}</label>)}</section>
+    </div>
+    <section className="workspace-section"><LearningResourceList kinds="last-week,exam-eve"/></section>
+  </ScreenLayout>
 }

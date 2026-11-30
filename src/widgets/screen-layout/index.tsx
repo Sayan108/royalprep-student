@@ -1,35 +1,52 @@
 import type { ReactNode } from 'react'
-import { useEffect, useState } from 'react'
-import { Link, NavLink } from 'react-router-dom'
+import { useEffect, useRef, useState } from 'react'
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
 import brandMark from '../../shared/assets/royalprep-logo-256.png'
-import { chapterNotesEnabled } from '../../shared/config/index'
-import { apiOrigin } from '../../shared/config/index'
-import { addStudentNotification, getStudentNotifications, notificationsChangedEvent } from '../../shared/notifications/index'
+import { apiOrigin, chapterNotesEnabled } from '../../shared/config/index'
+import { api } from '../../shared/api'
+import { loadStudentInbox, notificationsChangedEvent } from '../../shared/notifications/index'
+import { loadStudyGoal, studyActivityEvent, type StudyGoal } from '../../entities/student/goal'
 import { SnackbarMessage } from '../../shared/ui/snackbar'
+import { ErrorMessage } from '../../shared/ui/error-message'
+import { studentNavigation, studentTabs } from './navigation'
 
 export function ScreenLayout({ children, admin = false, navigation = true }: { children: ReactNode; admin?: boolean; navigation?: boolean }) {
   const [menuOpen, setMenuOpen] = useState(false)
   const [notification, setNotification] = useState<{ message: string; sequence: number }>()
   const [unreadNotifications, setUnreadNotifications] = useState(0)
+  const [goal, setGoal] = useState<StudyGoal>()
+  const [signingOut, setSigningOut] = useState(false)
+  const [signOutError, setSignOutError] = useState('')
+  const menuButton = useRef<HTMLButtonElement>(null)
+  const location = useLocation()
+  const navigate = useNavigate()
+  const signedIn = !admin && Boolean(sessionStorage.getItem('rp-student'))
+  const studentWorkspace = navigation && signedIn
+  useEffect(() => setMenuOpen(false), [location.key])
   useEffect(() => {
-    if (admin) return
-    const updateUnreadCount = () => {
-      try {
-        setUnreadNotifications(getStudentNotifications().filter(item => !item.read).length)
-      } catch (error) {
-        console.error('Unable to load student notifications.', error)
-      }
-    }
+    if (!signedIn) return
+    const controller = new AbortController()
+    const updateUnreadCount = () => void loadStudentInbox(controller.signal).then(items => setUnreadNotifications(items.filter(item => !item.read).length)).catch(() => {})
     updateUnreadCount()
     window.addEventListener(notificationsChangedEvent, updateUnreadCount)
-    window.addEventListener('storage', updateUnreadCount)
     return () => {
+      controller.abort()
       window.removeEventListener(notificationsChangedEvent, updateUnreadCount)
-      window.removeEventListener('storage', updateUnreadCount)
     }
-  }, [admin])
+  }, [signedIn])
   useEffect(() => {
-    if (admin) return
+    if (!studentWorkspace) return
+    const controller = new AbortController()
+    const update = () => void loadStudyGoal(controller.signal).then(setGoal).catch(() => {})
+    update()
+    window.addEventListener(studyActivityEvent, update)
+    return () => { controller.abort(); window.removeEventListener(studyActivityEvent, update) }
+  }, [studentWorkspace])
+  useEffect(() => {
+    if (/^#lesson-\d+$/.test(location.hash)) document.getElementById(location.hash.slice(1))?.scrollIntoView()
+  }, [location.hash])
+  useEffect(() => {
+    if (!signedIn) return
     const token = sessionStorage.getItem('rp-student')
     if (!token || typeof WebSocket === 'undefined') return
     const origin = (apiOrigin || window.location.origin).replace(/^http/, 'ws')
@@ -44,28 +61,70 @@ export function ScreenLayout({ children, admin = false, navigation = true }: { c
       if (message.type === 'notification' && message.notification) {
         const notificationMessage = message.notification.title + ': ' + message.notification.body
         setNotification(current => ({ message: notificationMessage, sequence: (current?.sequence ?? 0) + 1 }))
-        try {
-          addStudentNotification(message.notification.title, message.notification.body)
-        } catch (error) {
-          console.error('Unable to save incoming student notification.', error)
-        }
+        window.dispatchEvent(new Event(notificationsChangedEvent))
       }
     }
     return () => socket.close()
-  }, [admin])
-  return <div className={'screen-layout' + (admin ? ' screen-admin' : '')}>
+  }, [signedIn])
+
+  async function signOut() {
+    setSigningOut(true)
+    setSignOutError('')
+    try {
+      await api('/auth/logout', { method: 'POST' }, false, true)
+      sessionStorage.removeItem('rp-student')
+      sessionStorage.removeItem('rp-student-email')
+      navigate('/', { replace: true })
+    } catch (error) {
+      setSignOutError(error instanceof Error ? error.message : 'Unable to sign out.')
+    } finally {
+      setSigningOut(false)
+    }
+  }
+
+  const showSidebar = navigation && (admin || signedIn)
+  return <div className={'screen-layout' + (admin ? ' screen-admin' : '') + (studentWorkspace ? ' student-workspace' : '')}>
+    <a className="skip-to-content" href="#screen-content">Skip to content</a>
     <header className="screen-header">
-      <Link to=      {admin ?  '/admin' : '/'} className="screen-brand"><img className="brand-mark" src={brandMark} alt=""/><span>Royal<span>Prep</span></span></Link>
-      <div className="screen-header-actions"><span className="header-badge">{admin ? 'ADMIN' : 'MRCS PART A'}</span>
-        {navigation && <button className="screen-menu-toggle" type="button" aria-expanded={menuOpen} aria-controls="screen-navigation" onClick={() => setMenuOpen(value => !value)}>{menuOpen ? 'Close menu' : 'Menu'}</button>}
+      <Link to={admin ? '/admin' : '/'} className="screen-brand"><img className="brand-mark" src={brandMark} alt=""/><span>Royal<span>Prep</span></span></Link>
+      <div className="screen-header-actions">
+        {studentWorkspace && goal && <Link className="header-goal" to="/app" aria-label={`Daily goal: ${goal.done} of ${goal.target} questions`}>
+          <span>Daily goal</span><progress value={Math.min(goal.done, goal.target)} max={goal.target} aria-label="Daily goal progress"/><strong>{goal.done}/{goal.target}</strong>
+        </Link>}
+        <span className="header-badge">{admin ? 'Admin' : 'MRCS Part A'}</span>
+        {!admin && navigation && !signedIn && <Link className="screen-public-sign-in" to="/sign-in">Log in</Link>}
+        {studentWorkspace && <Link className="screen-inbox-link" to="/app/notifications" aria-label={unreadNotifications ? `Inbox, ${unreadNotifications} unread` : 'Inbox'}>
+          <span aria-hidden="true">🔔</span>{unreadNotifications > 0 && <span className="notification-count" aria-hidden="true">{unreadNotifications}</span>}
+        </Link>}
+        {showSidebar && <button ref={menuButton} className="screen-menu-toggle" type="button" aria-expanded={menuOpen} aria-controls="screen-navigation" onClick={() => setMenuOpen(value => !value)}>{menuOpen ? 'Close' : 'Menu'}</button>}
       </div>
     </header>
-    <div className={'screen-body' + (navigation ? '' : ' screen-body-no-sidebar')}>
-      {navigation && <nav id="screen-navigation" aria-label={admin ? 'Admin navigation' : 'Student navigation'} className={'screen-sidebar' + (menuOpen ? ' screen-sidebar-open' : '')} onClick={() => setMenuOpen(false)}>
-        <p className="sidebar-label">{admin ? 'ADMIN' : 'PRACTICE'}</p>
-        {admin ? <><NavLink to="/admin/dashboard">Dashboard</NavLink><NavLink to="/admin/questions">Question bank</NavLink><NavLink to="/admin/content/hero">Homepage hero</NavLink>{chapterNotesEnabled && <NavLink to="/admin/content/chapters">Chapter notes</NavLink>}<NavLink to="/admin/communications">Reports</NavLink></> : <><NavLink to="/app" end>Dashboard</NavLink><NavLink to="/app/chapters">Chapters</NavLink><NavLink to="/practice">Practice</NavLink><NavLink to="/app/mocks">Mocks</NavLink><NavLink to="/app/results">Results</NavLink><NavLink to="/app/mistakes">My mistakes</NavLink><NavLink to="/app/flashcards">Flashcards</NavLink><NavLink to="/app/notifications">Notifications{unreadNotifications > 0 && <span className="notification-count" aria-label={`${unreadNotifications} unread`}>{unreadNotifications}</span>}</NavLink><NavLink to="/tools">Study tools</NavLink><NavLink to="/pricing">Plans and pricing</NavLink><NavLink to="/app/profile">Profile and privacy</NavLink><NavLink to="/sign-in">Student account</NavLink></>}
+    <div className={'screen-body' + (showSidebar ? '' : ' screen-body-no-sidebar')}>
+      {showSidebar && <nav id="screen-navigation" aria-label={admin ? 'Admin navigation' : 'Student navigation'} className={'screen-sidebar' + (menuOpen ? ' screen-sidebar-open' : '')} onKeyDown={event => {
+        if (event.key === 'Escape' && menuOpen) {
+          setMenuOpen(false)
+          menuButton.current?.focus()
+        }
+      }}>
+        {admin ? <><p className="sidebar-label">ADMIN</p><NavLink to="/admin/dashboard">Dashboard</NavLink><NavLink to="/admin/questions">Question bank</NavLink><NavLink to="/admin/content/hero">Homepage hero</NavLink>{chapterNotesEnabled && <NavLink to="/admin/content/chapters">Chapter notes</NavLink>}<NavLink to="/admin/communications">Reports</NavLink></> : <>
+          {studentNavigation.map(group => <div key={group.label}>
+            {group.label && <p className="sidebar-label">{group.label}</p>}
+            {group.items.map(item => <NavLink to={item.to} key={item.to} end={item.end}
+              className={item.to === '/app/practice' && location.pathname === '/practice' ? 'active' : undefined}>
+              <span aria-hidden="true">{item.icon}</span>{item.label}
+            </NavLink>)}
+          </div>)}
+          <button className="outline-button sidebar-sign-out" type="button" onClick={() => void signOut()} disabled={signingOut}>{signingOut ? 'Signing out…' : 'Sign out'}</button>
+          <ErrorMessage text={signOutError}/>
+        </>}
       </nav>}
-      <main className="screen-content">{notification && <SnackbarMessage key={notification.sequence} message={notification.message} duration={5000} />}{children}</main>
+      <main className="screen-content" id="screen-content" tabIndex={-1}>{notification && <SnackbarMessage key={notification.sequence} message={notification.message} duration={5000} />}{children}</main>
     </div>
+    {studentWorkspace && <nav className="student-tabbar" aria-label="Quick navigation">
+      {studentTabs.map(item => <NavLink to={item.to} key={item.to} end={item.end}
+        className={item.to === '/app/practice' && location.pathname === '/practice' ? 'active' : undefined}>
+        <span aria-hidden="true">{item.icon}</span>{item.label}
+      </NavLink>)}
+    </nav>}
   </div>
 }

@@ -7,6 +7,8 @@ export type StudentNotification = {
 }
 
 export const notificationsChangedEvent = 'royalprep-notifications-changed'
+export type InboxItem = { id: string; title: string; body: string; createdAt: string; read: boolean }
+export const loadStudentInbox = (signal?: AbortSignal) => api<InboxItem[]>('/student/notifications', { signal }, false, true)
 
 function getNotificationsStorageKey() {
   const studentEmail = sessionStorage.getItem('rp-student-email')?.trim().toLowerCase() || 'anonymous'
@@ -37,7 +39,7 @@ function saveStudentNotifications(notifications: StudentNotification[]) {
 export function addStudentNotification(title: string, body: string) {
   const notifications = getStudentNotifications()
   notifications.unshift({
-    id: crypto.randomUUID(),
+    id: randomId(),
     title,
     body,
     receivedAt: Date.now(),
@@ -57,3 +59,6 @@ export function markAllStudentNotificationsRead() {
   const notifications = getStudentNotifications()
   saveStudentNotifications(notifications.map(notification => ({ ...notification, read: true })))
 }
+import { api } from '../api'
+import { randomId } from '../id'
+

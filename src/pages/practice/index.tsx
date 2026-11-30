@@ -1,19 +1,23 @@
 import { SnackbarMessage } from '../../shared/ui/snackbar'
 import { LoadingState } from '../../shared/ui/loading-state'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { ScreenLayout } from '../../widgets/screen-layout/index'
 import { ErrorMessage } from '../../shared/ui/error-message/index'
 import type { PracticeFeedback, PracticeQuestion } from '../../entities/question'
 import { api } from '../../shared/api/index'
+import { studyActivityEvent } from '../../entities/student/goal'
 
 type SavedAnswer = PracticeFeedback & { questionId: string; questionVersion: number; selected: number }
 
 export function Practice() {
   const [searchParams] = useSearchParams()
-  const navigate = useNavigate()
   const chapter = searchParams.get('chapter')
   const questionId = searchParams.get('question')
+  const savedOnly = searchParams.get('saved') === '1'
+  const count = Number(searchParams.get('count'))
+  const custom = Number.isInteger(count) && count > 0 && count <= 100
+  const filter = searchParams.get('filter')
   const [questions, setQuestions] = useState<PracticeQuestion[]>([])
   const [savedAnswers, setSavedAnswers] = useState<Record<string, SavedAnswer>>({})
   const [index, setIndex] = useState(0)
@@ -24,40 +28,45 @@ export function Practice() {
   const [report, setReport] = useState('')
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
-  const [authError, setAuthError] = useState('')
+  const [bookmarks, setBookmarks] = useState<Set<string>>()
+  const [bookmarkError, setBookmarkError] = useState('')
+  const [saving, setSaving] = useState(false)
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState(false)
-  const [studentEmail, setStudentEmail] = useState<string | null>(null)
   const loadVersion = useRef(0)
   const load = useCallback(async () => {
     const request = ++loadVersion.current
-    setLoading(true); setError('')
+    setLoading(true); setError(''); setBookmarkError('')
     try {
+      const saved = api<PracticeQuestion[]>('/practice/bookmarks', {}, false, true)
       const [all, answers] = await Promise.all([
-        api<PracticeQuestion[]>('/practice/questions' + (chapter ? '?chapter=' + encodeURIComponent(chapter) : ''), {}, false, true),
+        savedOnly || (custom && filter === 'saved') ? saved : api<PracticeQuestion[]>('/practice/questions' + (chapter ? '?chapter=' + encodeURIComponent(chapter) : ''), {}, false, true),
         api<SavedAnswer[]>('/practice/answers', {}, false, true),
+        saved.then(items => {
+          if (request === loadVersion.current) setBookmarks(new Set(items.map(item => item.id)))
+        }).catch((error: Error) => {
+          if (request === loadVersion.current) setBookmarkError(error.message)
+        }),
       ])
       if (request !== loadVersion.current) return
-      const visible = questionId ? all.filter(item => item.id === questionId) : all
-      const saved = Object.fromEntries(answers.map(answer => [answer.questionId, answer]))
+      const prior = Object.fromEntries(answers.map(answer => [answer.questionId, answer]))
+      const included = new Set(searchParams.getAll('include'))
+      const visible = custom ? all.filter(item => {
+        if (included.size && !included.has(item.chapter)) return false
+        const answer = prior[item.id]?.questionVersion === item.version ? prior[item.id] : undefined
+        if (filter === 'new') return !answer
+        if (filter === 'incorrect') return answer?.isCorrect === false
+        return true
+      }).slice(0, count) : questionId ? all.filter(item => item.id === questionId) : all
       const first = visible[0]
-      const answer = first && saved[first.id]?.questionVersion === first.version ? saved[first.id] : undefined
-      setQuestions(visible); setSavedAnswers(saved); setIndex(0); setSelected(answer?.selected); setFeedback(answer)
+      const answer = first && prior[first.id]?.questionVersion === first.version ? prior[first.id] : undefined
+      setQuestions(visible); setSavedAnswers(prior); setIndex(0); setSelected(answer?.selected); setFeedback(answer)
       setExplain(false); setReporting(false); setReport(''); setMessage('')
     }
     catch (e) { if (request === loadVersion.current) { setQuestions([]); setError(e instanceof Error ? e.message : 'Unable to load practice.') } }
     finally { if (request === loadVersion.current) setLoading(false) }
-  }, [chapter, questionId])
+  }, [chapter, count, custom, filter, questionId, savedOnly, searchParams])
   useEffect(() => { void load(); return () => { loadVersion.current++ } }, [load])
-  useEffect(() => {
-    if (!sessionStorage.getItem('rp-student')) return
-    api<{ user: { email: string } }>('/auth/session', {}, false, true)
-      .then(result => { setStudentEmail(result.user.email); setAuthError('') })
-      .catch(e => {
-        if (sessionStorage.getItem('rp-student')) setAuthError((e as Error).message)
-        else setStudentEmail(null)
-      })
-  }, [])
   const question = questions[index]
   async function submit() {
     if (!question || selected === undefined) return
@@ -65,6 +74,7 @@ export function Practice() {
     try {
       const result = await api<PracticeFeedback>(`/practice/questions/${encodeURIComponent(question.id)}/answer`, { method: 'POST', body: JSON.stringify({ version: question.version, option: selected }) }, false, true)
       setFeedback(result)
+      window.dispatchEvent(new Event(studyActivityEvent))
       setSavedAnswers(current => ({ ...current, [question.id]: { ...result, questionId: question.id, questionVersion: question.version, selected } }))
     }
     catch (e) { setError((e as Error).message) }
@@ -87,27 +97,32 @@ export function Practice() {
     setIndex(nextIndex); setSelected(answer?.selected); setFeedback(answer)
     setExplain(false); setReporting(false); setReport(''); setMessage(''); setError('')
   }
-  async function signOut() {
-    setBusy(true); setAuthError('')
+  async function toggleBookmark() {
+    if (!question || !bookmarks || saving) return
+    const saved = !bookmarks.has(question.id)
+    setSaving(true)
+    setBookmarkError('')
     try {
-      await api('/auth/logout', { method: 'POST' }, false, true)
-      sessionStorage.removeItem('rp-student')
-      sessionStorage.removeItem('rp-student-email')
-      setQuestions([])
-      navigate('/sign-in', { replace: true })
-    } catch (e) { setAuthError((e as Error).message) }
-    finally { setBusy(false) }
+      await api(`/practice/bookmarks/${encodeURIComponent(question.id)}`, { method: 'PUT', body: JSON.stringify({ saved }) }, false, true)
+      setBookmarks(current => {
+        const next = new Set(current)
+        if (saved) next.add(question.id)
+        else next.delete(question.id)
+        return next
+      })
+    } catch (error) { setBookmarkError(error instanceof Error ? error.message : 'Unable to update the bookmark.') }
+    finally { setSaving(false) }
   }
   return <ScreenLayout>
-    <div className="practice-heading"><div><p className="screen-kicker">QUESTION PRACTICE</p><h1>Practice</h1></div>{question && <span className="counter">QUESTION {index + 1} OF {questions.length}</span>}</div>
-    {chapter && <p>Chapter: {chapter} · <Link to="/app/chapters">All chapters</Link></p>}
-    <div className="practice-account">{studentEmail ? <><span>Signed in as {studentEmail}</span><button className="outline-button" disabled={busy} onClick={signOut}>Sign out</button></> : <Link to="/sign-in">Student sign-in</Link>}</div>
-    <ErrorMessage text={authError}/>
+    <div className="practice-heading"><div><p><Link to={savedOnly ? '/app/saved' : custom ? '/app/practice/new' : '/app/practice'}>← {savedOnly ? 'Saved' : custom ? 'Build a practice set' : 'Practice hub'}</Link></p><h1>{savedOnly ? 'Practise saved questions' : custom ? 'Custom practice' : chapter ?? 'Mixed practice'}</h1></div>{question && <span className="counter">QUESTION {index + 1} OF {questions.length}</span>}</div>
+    <ErrorMessage text={bookmarkError}/>
     <div className="progress-track"><div style={{ width: questions.length ? `${(index + 1) / questions.length * 100}%` : '0%' }} /></div>
     <ErrorMessage text={error}/>{error && <button className="outline-button" onClick={load} disabled={loading || busy}>Reload questions</button>}<SnackbarMessage message={message}/>
-    {loading ? <LoadingState label="Loading questions..."/> : !question ? !error && <div className="screen-card"><p>{questionId ? 'This question is not currently available.' : 'No published questions are available yet.'}</p><button className="screen-button" onClick={load}>Try again</button></div> : <>
+    {loading ? <LoadingState label="Loading questions..."/> : !question ? !error && <div className="screen-card"><p>{custom ? 'No questions match this practice set.' : savedOnly ? 'You haven’t saved any questions yet.' : questionId ? 'This question is not currently available.' : 'No published questions are available yet.'}</p><Link className="screen-button" to={custom ? '/app/practice/new' : '/app/practice'}>Back to practice</Link></div> : <>
       <section className="screen-card question-card">
-        <div className="question-meta"><span className="topic-badge">{question.chapter}</span><span>Single best answer</span></div>
+        <div className="question-meta"><span className="topic-badge">{question.chapter}</span>
+          <button className="outline-button" type="button" disabled={!bookmarks || saving} aria-pressed={bookmarks?.has(question.id) ?? false} onClick={() => void toggleBookmark()}><span aria-hidden="true">🔖</span>{bookmarks?.has(question.id) ? ' Saved' : ' Save question'}</button>
+        </div>
         <p className="question-stem">{question.stem}</p>
         <fieldset disabled={busy || Boolean(feedback)}><legend className="sr-only">Choose one answer</legend>
           {question.options.map((option, i) => <label className={'practice-option' + (selected === i ? ' chosen' : '') + (feedback?.correct === i ? ' correct' : '')} key={i}>
@@ -118,7 +133,10 @@ export function Practice() {
         <button className="screen-button" disabled={selected === undefined || busy || Boolean(feedback)} onClick={submit}>Submit answer</button>
         {feedback && <p role="status" className={feedback.isCorrect ? 'answer-correct' : 'answer-incorrect'}>{feedback.isCorrect ? 'Correct!' : `Incorrect. The correct answer is ${String.fromCharCode(65 + feedback.correct)}.`}</p>}
         {feedback && explain && <div className="explanation"><strong>Explanation</strong><p>{feedback.explanation}</p></div>}
-        {feedback && <button className="outline-button" type="button" disabled={busy} onClick={() => { setSelected(undefined); setFeedback(undefined); setExplain(false); setError('') }}>Try this question again</button>}
+        {feedback && <div className="workspace-actions">
+          <button className="outline-button" type="button" disabled={busy} onClick={() => { setSelected(undefined); setFeedback(undefined); setExplain(false); setError('') }}>Try this question again</button>
+          <Link className="outline-button" to={'/app/tutor?q=' + encodeURIComponent(question.id)}>Ask the tutor</Link>
+        </div>}
       </section>
       <div className="practice-actions">
         <button className="outline-button" disabled={!feedback} onClick={() => setExplain(value => !value)}>{explain ? 'Hide explanation' : 'Explain this'}</button>

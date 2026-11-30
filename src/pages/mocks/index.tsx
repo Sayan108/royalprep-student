@@ -1,50 +1,69 @@
-import { LoadingState } from '../../shared/ui/loading-state'
-import { useCallback, useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ErrorMessage } from '../../shared/ui/error-message/index'
-import { ScreenLayout } from '../../widgets/screen-layout/index'
+import { LoadingState } from '../../shared/ui/loading-state'
+import { ErrorMessage } from '../../shared/ui/error-message'
+import { ScreenLayout } from '../../widgets/screen-layout'
 import type { AttemptSummary } from '../../entities/attempt'
-import { api } from '../../shared/api/index'
-import '../../shared/styles/mocks.css'
+import { api } from '../../shared/api'
+import type { Attempt } from '../../entities/attempt'
+import { randomId } from '../../shared/id'
+import { useNavigate } from 'react-router-dom'
 
-type ChapterAnalytics = { chapter: string; questions: number; correct: number; percentage: number }
-export function Mocks({ results = false }: { results?: boolean }) {
+export function Mocks() {
   const [attempts, setAttempts] = useState<AttemptSummary[]>()
-  const [analytics, setAnalytics] = useState<ChapterAnalytics[]>([])
   const [error, setError] = useState('')
-  const [loading, setLoading] = useState(true)
-  const load = useCallback(async () => {
-    setLoading(true); setError('')
+  const [request, setRequest] = useState(0)
+  const [chapters, setChapters] = useState<{ practiceChapter: string; paper?: number; mcqCount?: number }[]>()
+  const [starting, setStarting] = useState<number>()
+  const navigate = useNavigate()
+  useEffect(() => {
+    const controller = new AbortController()
+    api<AttemptSummary[]>('/student/attempts', { signal: controller.signal }, false, true).then(setAttempts).catch((error: Error) => {
+      if (!controller.signal.aborted) setError(error.message)
+    })
+    api<NonNullable<typeof chapters>>('/public/course-catalog', { signal: controller.signal }).then(setChapters).catch((error: Error) => {
+      if (!controller.signal.aborted) setError(error.message)
+    })
+    return () => controller.abort()
+  }, [request])
+  const papers = [
+    { id: 0, label: 'Mini mock', count: 20 }, { id: 1, label: 'Paper 1 full mock', count: 180 }, { id: 2, label: 'Paper 2 full mock', count: 120 },
+  ].map(paper => {
+    const matching = (chapters ?? []).filter(chapter => !paper.id || chapter.paper === paper.id)
+    return { ...paper, names: Array.from(new Set(matching.map(item => item.practiceChapter).filter(Boolean))), available: matching.reduce((sum, item) => sum + (item.mcqCount ?? 0), 0) }
+  })
+  async function start(paper: typeof papers[number]) {
+    setStarting(paper.id); setError('')
     try {
-      const [mockAttempts, chapterAnalytics] = await Promise.all([
-        api<AttemptSummary[]>('/student/attempts', {}, false, true),
-        api<ChapterAnalytics[]>('/student/attempt-analytics', {}, false, true),
-      ])
-      setAttempts(mockAttempts); setAnalytics(chapterAnalytics)
-    }
-    catch (e) { setError((e as Error).message) }
-    finally { setLoading(false) }
-  }, [])
-  useEffect(() => { void load() }, [load])
-  const shown = attempts?.filter(item => !results || item.status === 'submitted') ?? []
-  const submitted = shown.filter(item => item.status === 'submitted' && item.score !== null)
-  const totalQuestions = submitted.reduce((sum, item) => sum + item.count, 0)
-  const totalCorrect = submitted.reduce((sum, item) => sum + (item.score ?? 0), 0)
-  const averagePercentage = totalQuestions ? Math.round(totalCorrect / totalQuestions * 100) : 0
-  const bestPercentage = submitted.length ? Math.max(...submitted.map(item => Math.round((item.score ?? 0) / item.count * 100))) : 0
+      const attempt = await api<Attempt>('/student/attempts', { method: 'POST', body: JSON.stringify({ requestId: randomId(), chapters: paper.names, count: paper.count, durationMinutes: paper.count }) }, false, true)
+      navigate('/app/attempts/' + attempt.id)
+    } catch (error) { setError(error instanceof Error ? error.message : 'Unable to start the mock.') }
+    finally { setStarting(undefined) }
+  }
+
   return <ScreenLayout>
-    <div className="mocks-heading"><div><p className="screen-kicker">{results ? 'YOUR PERFORMANCE' : 'ASSESSMENTS'}</p><h1>{results ? 'Results' : 'Mock exams'}</h1><p>{results ? 'Review submitted custom mocks.' : 'Build a timed mock or resume an existing attempt.'}</p></div><Link className="screen-button" to="/app/mocks/new">Create custom mock</Link></div>
-    {!results && <p>Daily and Grand Mocks are not available yet. Custom mocks use published questions.</p>}
-    <ErrorMessage text={error}/>{error && <button className="outline-button" type="button" onClick={load}>Try again</button>}
-    {results && submitted.length > 0 && <section className="dashboard-grid" aria-label="Mock performance summary">
-      <div className="screen-card"><h2>Mocks completed</h2><p>{submitted.length}</p></div>
-      <div className="screen-card"><h2>Average score</h2><p>{averagePercentage}%</p><small>{totalCorrect} of {totalQuestions} questions correct</small></div>
-      <div className="screen-card"><h2>Best score</h2><p>{bestPercentage}%</p></div>
-    </section>}
-    {results && analytics.length > 0 && <section className="screen-card"><h2>Chapter analytics</h2><ul>{analytics.map(item => <li key={item.chapter}>{item.chapter}: {item.correct}/{item.questions} correct ({item.percentage}%)</li>)}</ul></section>}
-    {loading ? <LoadingState label="Loading attempts..."/> : !error && (shown.length ? <ul className="attempt-list">{shown.map(attempt => <li className="screen-card" key={attempt.id}>
-      <div><strong>{attempt.status === 'active' ? 'In progress' : 'Submitted'}</strong><p>{new Date(attempt.createdAt).toLocaleString()} · {attempt.count} questions{attempt.score !== null && ` · ${attempt.score}/${attempt.count} correct`}</p></div>
-      <Link className="outline-button" to={'/app/attempts/' + attempt.id}>{attempt.status === 'active' ? 'Resume' : 'Review result'}</Link>
-    </li>)}</ul> : <section className="screen-card"><p>{results ? 'No submitted mocks yet.' : 'No custom mocks yet.'}</p></section>)}
+    <div className="workspace-heading"><h1>Mock exams</h1><p>Take the Daily Mock or build a timed practice exam from your chosen chapters.</p></div>
+    <div className="workspace-grid workspace-grid-two">
+      <section className="screen-card tile-practice"><h2>⏱️ Daily Mock</h2><p>Complete today’s timed set and view the leaderboard.</p><Link className="gold-button" to="/app/daily-mock">Open Daily Mock</Link></section>
+      <section className="screen-card tile-plan"><h2>🧩 Custom mock</h2><p>Choose the chapters, question count and duration.</p><Link className="screen-button" to="/app/mocks/new">Create custom mock</Link></section>
+      <section className="screen-card tile-retain"><h2>🏆 Grand Mock</h2><p>Sit Sunday’s full Paper 1 and see your rank.</p><Link className="gold-button" to="/app/mocks/grand">Open Grand Mock</Link></section>
+    </div>
+    <section className="workspace-section">
+      <div className="workspace-row"><h2>Mock history</h2><Link to="/app/results">My performance →</Link></div>
+      <ErrorMessage text={error}/>
+      {error && <button className="outline-button" type="button" onClick={() => { setError(''); setRequest(value => value + 1) }}>Try again</button>}
+      {!attempts && !error && <LoadingState label="Loading attempts…"/>}
+      {attempts?.length ? <ul className="workspace-list">{attempts.map(attempt => <li className="screen-card workspace-row" key={attempt.id}>
+        <div><strong>{attempt.status === 'active' ? 'In progress' : 'Submitted'}</strong><p>{new Date(attempt.createdAt).toLocaleString()} · {attempt.count} questions{attempt.score !== null && ` · ${attempt.score}/${attempt.count} correct`}</p></div>
+        <Link className="outline-button" to={`/app/attempts/${attempt.id}${attempt.status === 'active' ? '' : '/review'}`}>{attempt.status === 'active' ? 'Resume' : 'Review result'}</Link>
+      </li>)}</ul> : attempts && <p>Your custom mocks will appear here.</p>}
+    </section>
+    <section className="workspace-section">
+      <h2>Timed practice papers</h2>
+      <div className="workspace-grid workspace-grid-three">{papers.map(paper => <article className="screen-card" key={paper.id}>
+        <h3>{paper.label}</h3><p>{paper.count} questions · {paper.count} minutes</p>
+        <button type="button" className="outline-button" disabled={starting !== undefined || paper.available < paper.count} onClick={() => void start(paper)}>{starting === paper.id ? 'Preparing…' : paper.available < paper.count ? 'Awaiting question bank' : 'Start mock'}</button>
+      </article>)}</div>
+    </section>
   </ScreenLayout>
 }

@@ -1,37 +1,39 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { api } from '../../shared/api'
 import { ErrorMessage } from '../../shared/ui/error-message/index'
 import {
-  getStudentNotifications,
-  markAllStudentNotificationsRead,
+  loadStudentInbox,
   notificationsChangedEvent,
-  setStudentNotificationRead,
-  type StudentNotification,
+  type InboxItem,
 } from '../../shared/notifications/index'
 import { ScreenLayout } from '../../widgets/screen-layout/index'
 
 type NotificationFilter = 'all' | 'unread' | 'read'
 
 export function Notifications() {
-  const [notifications, setNotifications] = useState<StudentNotification[]>([])
+  const [notifications, setNotifications] = useState<InboxItem[]>([])
   const [filter, setFilter] = useState<NotificationFilter>('all')
   const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
 
-  const loadNotifications = useCallback(() => {
+  const loadNotifications = useCallback(async (signal?: AbortSignal) => {
     try {
-      setNotifications(getStudentNotifications())
+      setNotifications(await loadStudentInbox(signal))
       setError('')
     } catch (caught) {
-      setError((caught as Error).message)
+      if (!signal?.aborted) setError((caught as Error).message)
     }
   }, [])
 
   useEffect(() => {
-    loadNotifications()
-    window.addEventListener(notificationsChangedEvent, loadNotifications)
-    window.addEventListener('storage', loadNotifications)
+    const controller = new AbortController()
+    const load = () => void loadNotifications(controller.signal)
+    load()
+    window.addEventListener(notificationsChangedEvent, load)
     return () => {
-      window.removeEventListener(notificationsChangedEvent, loadNotifications)
-      window.removeEventListener('storage', loadNotifications)
+      controller.abort()
+      window.removeEventListener(notificationsChangedEvent, load)
     }
   }, [loadNotifications])
 
@@ -40,27 +42,22 @@ export function Notifications() {
     filter === 'all' || (filter === 'unread' ? !notification.read : notification.read)
   ), [filter, notifications])
 
-  const updateReadState = (notification: StudentNotification) => {
+  async function updateReadState(notification?: InboxItem) {
+    setBusy(true); setError('')
     try {
-      setStudentNotificationRead(notification.id, !notification.read)
+      if (notification) await api('/student/notifications/' + notification.id, { method: 'PUT', body: JSON.stringify({ read: !notification.read }) }, false, true)
+      else await api('/student/notifications/read', { method: 'POST' }, false, true)
+      window.dispatchEvent(new Event(notificationsChangedEvent))
     } catch (caught) {
       setError((caught as Error).message)
-    }
-  }
-
-  const markAllRead = () => {
-    try {
-      markAllStudentNotificationsRead()
-    } catch (caught) {
-      setError((caught as Error).message)
-    }
+    } finally { setBusy(false) }
   }
 
   return <ScreenLayout>
     <p className="screen-kicker">YOUR UPDATES</p>
     <div className="notification-heading">
-      <div><h1>Notifications</h1><p>{unreadCount ? `${unreadCount} unread notification${unreadCount === 1 ? '' : 's'}` : 'You’re all caught up.'}</p></div>
-      <button className="outline-button" type="button" onClick={markAllRead} disabled={!unreadCount}>Mark all as read</button>
+      <div><h1>Inbox &amp; help</h1><p>{unreadCount ? `${unreadCount} unread notification${unreadCount === 1 ? '' : 's'}` : 'You’re all caught up.'}</p></div>
+      <button className="outline-button" type="button" onClick={() => void updateReadState()} disabled={!unreadCount || busy}>Mark all as read</button>
     </div>
     <ErrorMessage text={error}/>
     <div className="notification-filters" aria-label="Filter notifications">
@@ -75,10 +72,11 @@ export function Notifications() {
         <div className="notification-copy">
           <div className="notification-title"><h2>{item.title}</h2><span className="notification-state">{item.read ? 'Read' : 'Unread'}</span></div>
           <p>{item.body}</p>
-          <time dateTime={new Date(item.receivedAt).toISOString()}>{new Date(item.receivedAt).toLocaleString()}</time>
+          <time dateTime={item.createdAt}>{new Date(item.createdAt).toLocaleString()}</time>
         </div>
-        <button className="outline-button" type="button" onClick={() => updateReadState(item)}>{item.read ? 'Mark as unread' : 'Mark as read'}</button>
+        <button className="outline-button" type="button" disabled={busy} onClick={() => void updateReadState(item)}>{item.read ? 'Mark as unread' : 'Mark as read'}</button>
       </li>)}
     </ul> : <section className="screen-card notification-empty"><h2>{filter === 'unread' ? 'No unread notifications' : filter === 'read' ? 'No read notifications' : 'No notifications yet'}</h2><p>Updates sent to your student account will appear here.</p></section>}
+    <section className="screen-card workspace-section"><h2>Need help?</h2><div className="workspace-actions"><Link className="outline-button" to="/faq">Read the FAQ</Link><Link className="outline-button" to="/contact">Contact support</Link></div></section>
   </ScreenLayout>
 }

@@ -7,6 +7,7 @@ import { ScreenLayout } from '../../widgets/screen-layout/index'
 import type { Attempt } from '../../entities/attempt'
 import { api } from '../../shared/api/index'
 import '../../shared/styles/mocks.css'
+import { ExamCalculator } from './calculator'
 
 export function MockAttempt() {
   const { id } = useParams()
@@ -18,6 +19,9 @@ export function MockAttempt() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [message, setMessage] = useState('')
+  const [strike, setStrike] = useState<Record<string, number[]>>({})
+  const [marked, setMarked] = useState<string[]>([])
+  const [calculatorOpen, setCalculatorOpen] = useState(false)
   const update = useCallback((next: Attempt) => {
     setAttempt(next); setOffset(next.serverTime - Date.now()); setClock(Date.now())
   }, [])
@@ -54,26 +58,40 @@ export function MockAttempt() {
     const unanswered = attempt.questions.length - Object.keys(attempt.answers).length
     if (window.confirm(`Submit this mock? ${unanswered} question(s) are unanswered.`)) void mutate('/submit', 'POST', { expectedVersion: attempt.version })
   }
-  return <ScreenLayout><div className="mocks-heading"><div><p className="screen-kicker">CUSTOM MOCK</p><h1>{attempt?.status === 'submitted' ? 'Mock review' : 'Timed mock'}</h1></div><Link to="/app/mocks">All mocks</Link></div>
+  return <ScreenLayout navigation={attempt?.status !== 'active'}><div className="mocks-heading mock-attempt-heading"><div><p className="screen-kicker">CUSTOM MOCK</p><h1>{attempt?.status === 'submitted' ? 'Mock review' : 'Timed mock'}</h1></div><Link to="/app/mocks">All mocks</Link></div>
     <ErrorMessage text={error}/>{error && <button className="outline-button" onClick={load} disabled={loading || busy}>Reload saved state</button>}<SnackbarMessage message={message}/>
     {loading && !attempt ? <LoadingState label="Loading mock..."/> : attempt && <>
       {attempt.status === 'active' ? <>
-        <div className="mock-status"><p role="timer">Time remaining: {Math.floor(remaining / 60)}:{String(remaining % 60).padStart(2, '0')}</p><span>{Object.keys(attempt.answers).length} of {attempt.questions.length} answered</span></div>
+        <div className={'mock-status' + (remaining <= 60 ? ' mock-status-urgent' : '')}>
+          <p role="timer">Time remaining: {Math.floor(remaining / 60)}:{String(remaining % 60).padStart(2, '0')}</p>
+          <span>{Object.keys(attempt.answers).length} of {attempt.questions.length} answered</span>
+          <button className="outline-button" type="button" aria-expanded={calculatorOpen} onClick={() => setCalculatorOpen(open => !open)}>Calculator</button>
+        </div>
+        {calculatorOpen && <ExamCalculator onClose={() => setCalculatorOpen(false)}/>}
         {remaining === 0 && <p role="status">Time is up. Reload to finalize and see your result.</p>}
         <div className="mock-layout">
           <section className="screen-card">
-            {question && <><p className="screen-kicker">QUESTION {index + 1} OF {attempt.questions.length} · {question.chapter}</p><p className="question-stem">{question.stem}</p>
+            {question && <><p className="screen-kicker">QUESTION {index + 1} OF {attempt.questions.length} · {question.chapter}</p>
+              <p className="question-stem">{marked.includes(question.id) ? <mark>{question.stem}</mark> : question.stem}</p>
               <fieldset disabled={busy || remaining === 0}><legend>Choose one answer</legend>
-                {question.options.map((option, choice) => <label key={choice} className={'practice-option' + (attempt.answers[question.id] === choice ? ' chosen' : '')}><input type="radio" name="mock-answer" checked={attempt.answers[question.id] === choice} onChange={() => void mutate(`/answers/${encodeURIComponent(question.id)}`, 'PUT', { expectedVersion: attempt.version, option: choice })}/><span className="option-letter">{String.fromCharCode(65 + choice)}</span><span>{option}</span></label>)}
+                {question.options.map((option, choice) => {
+                  const choices = strike[question.id] ?? []
+                  const struck = choices.includes(choice)
+                  return <div className="mock-option-row" key={choice}>
+                    <label className={'practice-option' + (attempt.answers[question.id] === choice ? ' chosen' : '')}><input type="radio" name="mock-answer" checked={attempt.answers[question.id] === choice} onChange={() => void mutate(`/answers/${encodeURIComponent(question.id)}`, 'PUT', { expectedVersion: attempt.version, option: choice })}/><span className="option-letter">{String.fromCharCode(65 + choice)}</span><span className={struck ? 'mock-option-struck' : undefined}>{option}</span></label>
+                    <button type="button" className="outline-button" aria-pressed={struck} aria-label={`Strike through option ${String.fromCharCode(65 + choice)}`} onClick={() => setStrike({ ...strike, [question.id]: struck ? choices.filter(value => value !== choice) : [...choices, choice] })}>{struck ? 'Restore' : 'Strike'}</button>
+                  </div>
+                })}
               </fieldset>
               <div className="mock-actions"><button className="outline-button" disabled={busy || remaining === 0} onClick={() => void mutate(`/flags/${encodeURIComponent(question.id)}`, 'PUT', { expectedVersion: attempt.version, flagged: !attempt.flags.includes(question.id) })}>{attempt.flags.includes(question.id) ? 'Remove flag' : 'Flag for review'}</button>
+                <button className="outline-button" type="button" aria-pressed={marked.includes(question.id)} onClick={() => setMarked(current => current.includes(question.id) ? current.filter(item => item !== question.id) : [...current, question.id])}>Highlight question</button>
                 <button className="outline-button" disabled={busy || remaining === 0 || attempt.answers[question.id] === undefined} onClick={() => void mutate(`/answers/${encodeURIComponent(question.id)}`, 'PUT', { expectedVersion: attempt.version, option: null })}>Clear answer</button></div>
             </>}
             <div className="mock-controls"><button className="outline-button" disabled={busy || index === 0} onClick={() => setIndex(value => value - 1)}>Previous</button><button className="outline-button" disabled={busy || index >= attempt.questions.length - 1} onClick={() => setIndex(value => value + 1)}>Next</button><button className="screen-button" disabled={busy || remaining === 0} onClick={submit}>Submit mock</button>{remaining === 0 && <button className="screen-button" disabled={busy} onClick={load}>View result</button>}</div>
           </section>
           <aside className="screen-card"><h2>Question navigator</h2><div className="mock-grid">{attempt.questions.map((item, i) => <button key={item.id} type="button" disabled={busy} className={[index === i && 'active', attempt.answers[item.id] !== undefined && 'answered'].filter(Boolean).join(' ')} aria-current={index === i ? 'step' : undefined} aria-label={`Question ${i + 1}${attempt.answers[item.id] !== undefined ? ', answered' : ''}${attempt.flags.includes(item.id) ? ', flagged' : ''}`} onClick={() => setIndex(i)}>{i + 1}{attempt.flags.includes(item.id) ? ' ⚑' : ''}</button>)}</div><p>Green questions have saved answers. Flagged questions are marked.</p></aside>
         </div>
-      </> : <><section className="screen-card"><h2>Result: {attempt.score} / {attempt.questions.length}</h2><p>Correct answers out of {attempt.questions.length} questions. No pass prediction or percentile is available.</p><Link className="outline-button" to="/app/results">All results</Link></section>
+      </> : <><section className="screen-card workspace-section tile-retain"><h2>Result: {attempt.score} / {attempt.questions.length}</h2><p>Review your answers and explanations below.</p><Link className="outline-button" to="/app/results">All results</Link></section>
         <div className="mock-review">{attempt.questions.map((item, i) => <section className="screen-card" key={item.id}><h2>Question {i + 1} · {item.chapter}</h2><p>{item.stem}</p><p>Your answer: {attempt.answers[item.id] === undefined ? 'Not answered' : item.options[attempt.answers[item.id]]}</p><p>Correct answer: {item.correct === undefined ? 'Unavailable' : item.options[item.correct]}</p><p>{item.explanation}</p></section>)}</div>
       </>}
     </>}

@@ -12,6 +12,8 @@ Use Node 22 or newer.
 
 Run `npm test` for API client tests and `npm run build` to type-check and build to `dist`. The public settings are in `src/shared/config/index.ts`; enable `chapterNotesEnabled` only when the backend's chapter notes feature is enabled.
 
+The student workspace uses the existing Express API. Apply backend migrations 017 and 018 before deploying the matching API and student builds. They add saved questions and persistent daily challenge deadlines and scores.
+
 The source is organized into `app`, page slices in `pages`, reusable `widgets`, domain types in `entities`, and `shared` API, assets, UI and styles. Axios handles API requests; Redux stores transient notifications. API responses are not cached.
 
 ## Vercel

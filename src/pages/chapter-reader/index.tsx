@@ -9,13 +9,26 @@ import { api } from '../../shared/api/index'
 import { SandboxedDocument } from '../../shared/ui/sandboxed-document'
 import '../../shared/styles/library.css'
 
-export function ChapterReader() {
-  const { id } = useParams()
+export function ChapterReader({ byCode = false }: { byCode?: boolean }) {
+  const params = useParams()
+  const [chapterId, setChapterId] = useState<string>()
+  const id = byCode ? chapterId : params.id
   const [chapter, setChapter] = useState<StudentChapter>()
   const [error, setError] = useState('')
   const [message, setMessage] = useState('')
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState(false)
+  useEffect(() => {
+    if (!byCode) return
+    const controller = new AbortController()
+    setChapterId(undefined); setChapter(undefined); setLoading(true); setError('')
+    api<{ code?: string; id: string }[]>('/public/course-catalog', { signal: controller.signal }).then(items => {
+      const item = items.find(item => item.code === params.code || item.id === params.code)
+      if (item) setChapterId(item.id)
+      else { setError('This chapter is outside the current published catalog.'); setLoading(false) }
+    }).catch((error: Error) => { if (!controller.signal.aborted) { setError(error.message); setLoading(false) } })
+    return () => controller.abort()
+  }, [byCode, params.code])
   const load = useCallback(async (signal?: AbortSignal) => {
     if (!id) return
     setLoading(true); setError('')

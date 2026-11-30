@@ -5,11 +5,25 @@
 .mock-builder { margin-top: 20px; max-width: 800px; }
 .mock-builder fieldset { border: 0; padding: 0; }
 .mock-builder legend { font-weight: 700; }
+.practice-chapter-picker { margin: 16px 0; max-height: 320px; overflow: auto; }
+.practice-chapter-picker p { margin-top: 4px; }
 .mock-builder-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-.mock-status { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; font-weight: 700; }
-.mock-layout { display: grid; grid-template-columns: minmax(0, 1fr) 220px; gap: 16px; align-items: start; }
+.mock-attempt-heading { max-width: 1000px; margin-inline: auto; }
+.mock-status { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; font-weight: 700; max-width: 1000px; margin: 16px auto; padding: 8px 14px; border-radius: 10px; color: white; background: #1d3b6e; }
+.mock-status p { margin: 0; padding: 3px 9px; border-radius: 7px; color: #1d3b6e; background: white; font-variant-numeric: tabular-nums; }
+.mock-status-urgent p { color: #8e2015; background: #ffe5df; }
+.mock-layout { display: grid; grid-template-columns: minmax(0, 1fr) 220px; gap: 16px; align-items: start; max-width: 1000px; margin-inline: auto; }
 .mock-layout fieldset { border: 0; margin: 0 0 16px; padding: 0; }
 .mock-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.mock-option-row { display: flex; gap: 8px; align-items: center; margin-top: 8px; }
+.mock-option-row .practice-option { flex: 1; margin: 0; }
+.mock-option-row button { flex-shrink: 0; }
+.mock-option-struck { text-decoration: line-through; color: #555e73; }
+.mock-layout mark { background: #ffe89a; color: inherit; }
+.exam-calculator { position: fixed; right: 16px; top: 78px; width: min(280px, calc(100vw - 32px)); z-index: 34; }
+.exam-calculator output { display: block; background: #eef2ff; text-align: right; padding: 10px; margin: 8px 0; font: 700 1.2rem monospace; }
+.calculator-keys { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; margin-bottom: 8px; }
+.calculator-keys .outline-button { padding-inline: 0; }
 .mock-controls { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 20px; }
 .mock-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; }
 .mock-grid button { min-height: 38px; border: 1px solid #e8dfca; border-radius: 6px; background: white; }
