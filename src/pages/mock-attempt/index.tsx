@@ -44,7 +44,8 @@ export function MockAttempt() {
     document.addEventListener('visibilitychange', refresh)
     return () => document.removeEventListener('visibilitychange', refresh)
   }, [busy, load])
-  const remaining = attempt ? Math.max(0, Math.ceil((attempt.deadline - (clock + offset)) / 1000)) : 0
+  const timed = attempt?.deadline != null
+  const remaining = timed ? Math.max(0, Math.ceil((attempt.deadline! - (clock + offset)) / 1000)) : null
   const question = attempt?.questions[index]
   async function mutate(path: string, method: 'PUT' | 'POST', body: object) {
     if (!attempt) return
@@ -60,14 +61,14 @@ export function MockAttempt() {
     const unanswered = attempt.questions.length - Object.keys(attempt.answers).length
     if (window.confirm(`Submit this mock? ${unanswered} question(s) are unanswered.`)) void mutate('/submit', 'POST', { expectedVersion: attempt.version })
   }
-  return <ScreenLayout navigation={attempt?.status !== 'active'}><div className="mocks-heading mock-attempt-heading"><div><p className="screen-kicker">CUSTOM MOCK</p><h1>{attempt?.status === 'submitted' ? 'Mock review' : 'Timed mock'}</h1></div><Link to="/app/mocks">All mocks</Link></div>
+  return <ScreenLayout navigation={attempt?.status !== 'active'}><div className="mocks-heading mock-attempt-heading"><div><p className="screen-kicker">{attempt?.mode === 'tutor' ? 'TUTOR MODE' : 'EXAM MODE'}</p><h1>{attempt?.status === 'submitted' ? 'Mock review' : attempt?.title ?? 'Timed mock'}</h1></div><Link to="/app/mocks">All mocks</Link></div>
     <ErrorMessage text={error}/>{error && <button className="outline-button" onClick={load} disabled={loading || busy}>Reload saved state</button>}<SnackbarMessage message={message}/>
     {loading && !attempt ? <LoadingState label="Loading mock..."/> : attempt && <>
       {attempt.status === 'active' ? <>
-        <div className={'mock-status' + (remaining <= 60 ? ' mock-status-urgent' : '')}>
-          <p role="timer">Time remaining: {Math.floor(remaining / 60)}:{String(remaining % 60).padStart(2, '0')}</p>
+        <div className={'mock-status' + (remaining !== null && remaining <= 60 ? ' mock-status-urgent' : '')}>
+          {remaining === null ? <p>Untimed tutor mode</p> : <p role="timer">Time remaining: {Math.floor(remaining / 60)}:{String(remaining % 60).padStart(2, '0')}</p>}
           <span>{Object.keys(attempt.answers).length} of {attempt.questions.length} answered</span>
-          <button className="outline-button" type="button" aria-expanded={calculatorOpen} onClick={() => setCalculatorOpen(open => !open)}>Calculator</button>
+          {attempt.calculator !== false && attempt.mode !== 'tutor' && <button className="outline-button" type="button" aria-expanded={calculatorOpen} onClick={() => setCalculatorOpen(open => !open)}>Calculator</button>}
         </div>
         {calculatorOpen && <ExamCalculator onClose={() => setCalculatorOpen(false)}/>}
         {remaining === 0 && <p role="status">Time is up. Reload to finalize and see your result.</p>}
@@ -80,11 +81,14 @@ export function MockAttempt() {
                   const choices = strike[question.id] ?? []
                   const struck = choices.includes(choice)
                   return <div className="mock-option-row" key={choice}>
-                    <label className={'practice-option' + (attempt.answers[question.id] === choice ? ' chosen' : '')}><input type="radio" name="mock-answer" checked={attempt.answers[question.id] === choice} onChange={() => void mutate(`/answers/${encodeURIComponent(question.id)}`, 'PUT', { expectedVersion: attempt.version, option: choice })}/><span className="option-letter">{String.fromCharCode(65 + choice)}</span><span className={struck ? 'mock-option-struck' : undefined}>{option}</span></label>
+                    <label className={'practice-option' + (attempt.answers[question.id] === choice ? ' chosen' : '') + (question.correct === choice ? ' correct' : '')}><input type="radio" name="mock-answer" checked={attempt.answers[question.id] === choice} onChange={() => void mutate(`/answers/${encodeURIComponent(question.id)}`, 'PUT', { expectedVersion: attempt.version, option: choice })}/><span className="option-letter">{String.fromCharCode(65 + choice)}</span><span className={struck ? 'mock-option-struck' : undefined}>{option}</span></label>
                     <button type="button" className="outline-button" aria-pressed={struck} aria-label={`Strike through option ${String.fromCharCode(65 + choice)}`} onClick={() => setStrike({ ...strike, [question.id]: struck ? choices.filter(value => value !== choice) : [...choices, choice] })}>{struck ? 'Restore' : 'Strike'}</button>
                   </div>
                 })}
               </fieldset>
+              {question.explanation && <div className="explanation" role="status">
+                <p>{question.explanation}</p><Link to={'/app/chapters?search=' + encodeURIComponent(question.chapter)}>Find chapter notes</Link>
+              </div>}
               <div className="mock-actions"><button className="outline-button" disabled={busy || remaining === 0} onClick={() => void mutate(`/flags/${encodeURIComponent(question.id)}`, 'PUT', { expectedVersion: attempt.version, flagged: !attempt.flags.includes(question.id) })}>{attempt.flags.includes(question.id) ? 'Remove flag' : 'Flag for review'}</button>
                 <button className="outline-button" type="button" aria-pressed={marked.includes(question.id)} onClick={() => setMarked(current => current.includes(question.id) ? current.filter(item => item !== question.id) : [...current, question.id])}>Highlight question</button>
                 <button className="outline-button" disabled={busy || remaining === 0 || attempt.answers[question.id] === undefined} onClick={() => void mutate(`/answers/${encodeURIComponent(question.id)}`, 'PUT', { expectedVersion: attempt.version, option: null })}>Clear answer</button></div>
@@ -93,7 +97,7 @@ export function MockAttempt() {
           </section>
           <aside className="screen-card"><h2>Question navigator</h2><div className="mock-grid">{attempt.questions.map((item, i) => <button key={item.id} type="button" disabled={busy} className={[index === i && 'active', attempt.answers[item.id] !== undefined && 'answered'].filter(Boolean).join(' ')} aria-current={index === i ? 'step' : undefined} aria-label={`Question ${i + 1}${attempt.answers[item.id] !== undefined ? ', answered' : ''}${attempt.flags.includes(item.id) ? ', flagged' : ''}`} onClick={() => setIndex(i)}>{i + 1}{attempt.flags.includes(item.id) && <Icon icon={Flag} size={12}/>}</button>)}</div><p>Green questions have saved answers. Flagged questions are marked.</p></aside>
         </div>
-      </> : <><section className="screen-card workspace-section tile-retain"><h2>Result: {attempt.score} / {attempt.questions.length}</h2><p>Review your answers and explanations below.</p><Link className="outline-button" to="/app/results">All results</Link></section>
+      </> : <><section className="screen-card workspace-section tile-retain"><h2>Result: {attempt.score} / {attempt.questions.length}</h2><p>Review your answers and explanations below.</p><div className="workspace-actions"><Link className="outline-button" to="/app/results">All results</Link>{attempt.ranked && attempt.mockId && <Link className="outline-button" to={'/app/mocks?leaderboard=' + encodeURIComponent(attempt.mockId)}>Leaderboard</Link>}</div></section>
         <div className="mock-review">{attempt.questions.map((item, i) => <section className="screen-card" key={item.id}><h2>Question {i + 1} · {item.chapter}</h2><p>{item.stem}</p><p>Your answer: {attempt.answers[item.id] === undefined ? 'Not answered' : item.options[attempt.answers[item.id]]}</p><p>Correct answer: {item.correct === undefined ? 'Unavailable' : item.options[item.correct]}</p><p>{item.explanation}</p></section>)}</div>
       </>}
     </>}

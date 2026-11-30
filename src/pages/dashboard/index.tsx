@@ -1,9 +1,10 @@
-import { ArrowRight, BookOpen, Brain, ClipboardPenLine, Puzzle, Timer, Trophy } from 'lucide-react'
+import { ArrowRight, BookOpen, Brain, ClipboardPenLine } from 'lucide-react'
 import { Icon } from '../../shared/ui/icon'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ErrorMessage } from '../../shared/ui/error-message'
 import { ScreenLayout } from '../../widgets/screen-layout'
+import { CustomMockCard, DailyMockCard, GrandMockCard } from '../../widgets/mock-cards'
 import { chapterNotesEnabled } from '../../shared/config'
 import type { StoredStudyPlan } from '../../entities/study-plan'
 import type { ChapterSummary } from '../../entities/chapter'
@@ -75,11 +76,13 @@ export function Dashboard() {
         <p>{metric.label}</p><strong className="workspace-value">{metric.value ?? '—'}</strong>
       </Link>)}
     </section>
-    <section className="workspace-section workspace-grid workspace-grid-two" aria-label="Mock exams">
-      <div className="screen-card tile-practice"><h2><Icon icon={Timer}/> Daily Mock</h2><p>Take today’s challenge and compare your score.</p><Link className="gold-button" to="/app/daily-mock">Open Daily Mock</Link></div>
-      <div className="screen-card tile-plan"><h2><Icon icon={Puzzle}/> Custom mock</h2><p>Choose your chapters and sit a timed exam.</p><Link className="screen-button" to="/app/mocks/new">Create custom mock</Link></div>
-      <div className="screen-card tile-retain"><h2><Icon icon={Trophy}/> Grand Mock</h2><p>Take a full ranked Paper 1 every Sunday.</p><Link className="outline-button" to="/app/mocks/grand">Open Grand Mock</Link></div>
-      {goal && <div className="screen-card tile-learn"><h2>Daily study goal</h2><p>{goal.done}/{goal.target} questions · {goal.streak} day streak</p><progress className="workspace-progress" aria-label="Questions completed today" value={Math.min(goal.done, goal.target)} max={goal.target}/></div>}
+    <section className="workspace-section" aria-label="Mock exams">
+      <div className="workspace-row"><h2>Mock exams</h2><Link to="/app/mocks">All mocks <Icon icon={ArrowRight}/></Link></div>
+      <div className="mock-cards-row"><DailyMockCard/><CustomMockCard/></div>
+      <div className="workspace-grid workspace-grid-two workspace-section">
+        <GrandMockCard/>
+        {goal && <div className="screen-card tile-learn"><h2>Daily study goal</h2><p>{goal.done}/{goal.target} questions · {goal.streak} day streak</p><progress className="workspace-progress" aria-label="Questions completed today" value={Math.min(goal.done, goal.target)} max={goal.target}/></div>}
+      </div>
     </section>
     <section className="workspace-section">
       <h2>Today’s study</h2>

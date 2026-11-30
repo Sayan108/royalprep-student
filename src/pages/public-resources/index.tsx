@@ -10,9 +10,11 @@ import { SandboxedDocument } from '../../shared/ui/sandboxed-document'
 import { ScreenLayout } from '../../widgets/screen-layout'
 import { RadioPlayer } from '../../widgets/radio-player'
 import { FreeQuestion } from '../../widgets/free-question'
+import { ChapterGroups } from '../../entities/chapter/groups'
+import type { ChapterPlacement } from '../../entities/chapter/syllabus'
 import founder from '../../shared/assets/founder-bismoy.jpg'
 
-type CourseChapter = { id: string; title: string; practiceChapter: string; slug?: string; code?: string; paper?: number; subject?: string; summary?: string; freeSample?: boolean; toc?: { title: string; previouslyAsked: boolean }[] }
+type CourseChapter = ChapterPlacement & { id: string; title: string; practiceChapter: string; slug?: string; subject?: string; summary?: string; freeSample?: boolean; toc?: { title: string; previouslyAsked: boolean }[] }
 const publicChapters = (signal: AbortSignal) => api<CourseChapter[]>('/public/course-catalog', { signal })
 const chapterLink = (chapter: CourseChapter) => chapter.slug ? '/mrcs-part-a/' + encodeURIComponent(chapter.slug) : '/app/chapters/' + chapter.id
 
@@ -68,7 +70,7 @@ export function CourseCatalog() {
       .then(setSample).catch((error: Error) => { if (!controller.signal.aborted) setError(error.message) })
     return () => controller.abort()
   }, [selected])
-  const filtered = chapters?.filter(item => `${item.title} ${item.subject ?? ''} ${item.code ?? ''}`.toLowerCase().includes(query.trim().toLowerCase()))
+  const filtered = chapters?.filter(item => `${item.title} ${item.groupLabel ?? ''} ${item.code ?? ''}`.toLowerCase().includes(query.trim().toLowerCase()))
   return <ScreenLayout navigation={false}>
     <div className="public-page">
       <p><Link to={chapter ? '/mrcs-part-a' : '/'}><Icon icon={ArrowLeft}/> {chapter ? 'All chapters' : 'RoyalPrep home'}</Link></p>
@@ -85,9 +87,9 @@ export function CourseCatalog() {
       </> : chapters && <p>This chapter is outside the current published catalog.</p> : <>
         <div className="workspace-actions"><Link className="gold-button" to="/signup">Start free</Link><Link className="outline-button" to="/mrcs-exam-dates">Exam dates</Link></div>
         <label className="library-search">Find a chapter<input type="search" value={query} onChange={event => setQuery(event.target.value)}/></label>
-        {filtered && <div className="workspace-grid">{filtered.map(item => <Link className="screen-card workspace-tile" to={chapterLink(item)} key={item.id}>
-          <strong>{item.title}</strong><p>{item.subject ?? 'MRCS Part A'}{item.paper && ` · Paper ${item.paper}`}{item.freeSample && ' · Free sample'}</p>
-        </Link>)}</div>}
+        {filtered && <ChapterGroups chapters={filtered}>{group => <div className="workspace-grid">{group.map(item => <Link className="screen-card workspace-tile" to={chapterLink(item)} key={item.id}>
+          <strong>{item.title}</strong>{(item.code || item.freeSample) && <p>{[item.code, item.freeSample ? 'Free sample' : null].filter(Boolean).join(' · ')}</p>}
+        </Link>)}</div>}</ChapterGroups>}
         {filtered?.length === 0 && <p>No chapters match.</p>}
       </>}
     </div>

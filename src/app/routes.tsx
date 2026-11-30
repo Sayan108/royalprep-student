@@ -30,7 +30,7 @@ import { OrientationGuide } from '../pages/orientation-guide/index'
 import { LastWeek, LearningResources, Radio, RevisionPacks } from '../pages/learning-resources/index'
 import { Masterclass } from '../pages/learning-resources/videos'
 import { Saved } from '../pages/saved'
-import { DailyChallenge } from '../pages/daily-challenge/index'
+import { DailyChallenge, DailyMock } from '../pages/daily-challenge/index'
 import { Notifications } from '../pages/notifications/index'
 import { RevisionPack } from '../pages/revision-pack/index'
 import { RecallBank } from '../pages/recall-bank/index'
@@ -70,7 +70,7 @@ export const studentRoutes = <>
   <Route path="/app/lastweek" element={<RequireSession><LastWeek/></RequireSession>}/>
   <Route path="/app/saved" element={<RequireSession><Saved/></RequireSession>}/>
   <Route path="/app/daily-quiz" element={<RequireSession><DailyChallenge key="quiz"/></RequireSession>}/>
-  <Route path="/app/daily-mock" element={<RequireSession><DailyChallenge key="mock" mock/></RequireSession>}/>
+  <Route path="/app/daily-mock" element={<RequireSession><DailyMock/></RequireSession>}/>
   <Route path="/app/daily" element={<Navigate to="/app/daily-quiz" replace/>}/>
   <Route path="/app/mocks/daily" element={<Navigate to="/app/daily-mock" replace/>}/>
   <Route path="/course" element={<Navigate to="/app/chapters" replace/>}/>
@@ -93,7 +93,7 @@ export const studentRoutes = <>
   <Route path="/app/chapters/:id" element={<RequireSession><ChapterReader/></RequireSession>}/>
   <Route path="/app/mocks" element={<RequireSession><Mocks/></RequireSession>}/>
   <Route path="/app/mocks/new" element={<RequireSession><CreateMock/></RequireSession>}/>
-  <Route path="/app/mocks/custom" element={<Navigate to="/app/mocks/new" replace/>}/>
+  <Route path="/app/mocks/custom" element={<RequireSession><CreateMock/></RequireSession>}/>
   <Route path="/app/mocks/grand" element={<RequireSession><GrandMock/></RequireSession>}/>
   <Route path="/app/mocks/:id" element={<RequireSession><MockAttempt/></RequireSession>}/>
   <Route path="/app/attempts/:id" element={<RequireSession><MockAttempt/></RequireSession>}/>

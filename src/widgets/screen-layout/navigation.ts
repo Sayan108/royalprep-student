@@ -22,7 +22,7 @@ export const studentNavigation: { label: string; items: NavigationItem[] }[] = [
     { to: '/app/practice', icon: ClipboardPenLine, label: 'Practice' },
     { to: '/app/daily-quiz', icon: Target, label: 'Daily quiz' },
     { to: '/app/mocks', icon: Timer, label: 'Mocks & Daily Mock' },
-    { to: '/app/mocks/new', icon: Puzzle, label: 'Create custom mock' },
+    { to: '/app/mocks/custom', icon: Puzzle, label: 'Create custom mock' },
     { to: '/app/mocks/grand', icon: Trophy, label: 'Grand Mock' },
     { to: '/app/results', icon: ChartNoAxesCombined, label: 'My performance' },
   ] },

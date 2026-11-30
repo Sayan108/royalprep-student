@@ -6,8 +6,10 @@ import { api } from '../../shared/api'
 import { ErrorMessage } from '../../shared/ui/error-message'
 import { LoadingState } from '../../shared/ui/loading-state'
 import { ScreenLayout } from '../../widgets/screen-layout'
+import { ChapterGroups } from '../../entities/chapter/groups'
+import type { PracticeChapter } from '../../entities/chapter/syllabus'
 
-type Chapter = { name: string; questionCount: number }
+type Chapter = PracticeChapter
 
 export function PracticeHub() {
   const [chapters, setChapters] = useState<Chapter[]>()
@@ -21,7 +23,7 @@ export function PracticeHub() {
     return () => controller.abort()
   }, [])
   const count = chapters?.reduce((sum, chapter) => sum + chapter.questionCount, 0)
-  const filtered = chapters?.filter(chapter => chapter.name.toLowerCase().includes(search.trim().toLowerCase()))
+  const filtered = chapters?.filter(chapter => `${chapter.name} ${chapter.code ?? ''} ${chapter.groupLabel ?? ''}`.toLowerCase().includes(search.trim().toLowerCase()))
 
   return <ScreenLayout>
     <div className="workspace-heading"><h1>Practice</h1><p>{count === undefined ? 'Choose how you want to practise.' : `${count.toLocaleString()} published single-best-answer questions.`}</p></div>
@@ -37,10 +39,10 @@ export function PracticeHub() {
       <label className="library-search">Find a chapter<input type="search" value={search} onChange={event => setSearch(event.target.value)} placeholder="Search by chapter"/></label>
       <ErrorMessage text={error}/>
       {!chapters && !error && <LoadingState label="Loading chapters…"/>}
-      {filtered && (filtered.length ? <div className="workspace-table"><table className="workspace-course-list">
+      {filtered && (filtered.length ? <ChapterGroups chapters={filtered}>{group => <div className="workspace-table"><table className="workspace-course-list">
         <thead><tr><th scope="col">Chapter</th><th scope="col">Questions</th><th scope="col"><span className="sr-only">Practice links</span></th></tr></thead>
-        <tbody>{filtered.map(chapter => <tr key={chapter.name}><td>{chapter.name}</td><td>{chapter.questionCount}</td><td><Link className="screen-button" aria-label={`Practise ${chapter.name}`} to={`/practice?chapter=${encodeURIComponent(chapter.name)}`}>Start</Link></td></tr>)}</tbody>
-      </table></div> : <p>{search ? 'No chapters match your search.' : 'No chapters are available yet.'}</p>)}
+        <tbody>{group.map(chapter => <tr key={chapter.name}><td>{chapter.name}</td><td>{chapter.questionCount}</td><td><Link className="screen-button" aria-label={`Practise ${chapter.name}`} to={`/practice?chapter=${encodeURIComponent(chapter.name)}`}>Start</Link></td></tr>)}</tbody>
+      </table></div>}</ChapterGroups> : <p>{search ? 'No chapters match your search.' : 'No chapters are available yet.'}</p>)}
     </section>
   </ScreenLayout>
 }

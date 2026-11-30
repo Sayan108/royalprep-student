@@ -1,71 +1,99 @@
-import { ArrowRight, Puzzle, Timer, Trophy } from 'lucide-react'
-import { Icon } from '../../shared/ui/icon'
-import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
-import { LoadingState } from '../../shared/ui/loading-state'
-import { ErrorMessage } from '../../shared/ui/error-message'
-import { ScreenLayout } from '../../widgets/screen-layout'
-import type { AttemptSummary } from '../../entities/attempt'
+import { ArrowRight, CalendarDays, Laptop, LockKeyhole, Timer } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import type { Attempt, AttemptSummary } from '../../entities/attempt'
 import { api } from '../../shared/api'
-import type { Attempt } from '../../entities/attempt'
 import { randomId } from '../../shared/id'
-import { useNavigate } from 'react-router-dom'
+import { ErrorMessage } from '../../shared/ui/error-message'
+import { Icon } from '../../shared/ui/icon'
+import { LoadingState } from '../../shared/ui/loading-state'
+import { CustomMockCard, DailyMockCard, GrandMockCard } from '../../widgets/mock-cards'
+import { ScreenLayout } from '../../widgets/screen-layout'
+
+type Mock = { id: string; title: string; count: number; available: number; free: boolean; ranked?: boolean }
+type Catalog = { limited: boolean; mocks: Mock[] }
+type Standing = { rank: number; student: string; score: number; isMe: boolean }
+
+function RankedBoard({ mock }: { mock: Mock }) {
+  const [rows, setRows] = useState<Standing[]>()
+  const [error, setError] = useState('')
+  useEffect(() => {
+    const controller = new AbortController()
+    api<Standing[]>('/student/mock-catalog/' + encodeURIComponent(mock.id) + '/leaderboard', { signal: controller.signal }, false, true)
+      .then(setRows).catch((failure: Error) => { if (!controller.signal.aborted) setError(failure.message) })
+    return () => controller.abort()
+  }, [mock.id])
+  return <section className="screen-card workspace-section">
+    <div className="workspace-row"><h2>{mock.title} leaderboard</h2><Link to="/app/mocks">Close leaderboard</Link></div>
+    <ErrorMessage text={error}/>
+    {!rows && !error && <LoadingState label="Loading scores…"/>}
+    {rows && (rows.length ? <ol>{rows.map(row => <li key={row.rank}>{row.student}{row.isMe ? ' (you)' : ''} · {row.score}/{mock.count}</li>)}</ol> : <p>No scored attempts yet.</p>)}
+  </section>
+}
 
 export function Mocks() {
   const [attempts, setAttempts] = useState<AttemptSummary[]>()
+  const [catalog, setCatalog] = useState<Catalog>()
   const [error, setError] = useState('')
-  const [request, setRequest] = useState(0)
-  const [chapters, setChapters] = useState<{ practiceChapter: string; paper?: number; mcqCount?: number }[]>()
-  const [starting, setStarting] = useState<number>()
+  const [loadError, setLoadError] = useState('')
+  const [retry, setRetry] = useState(0)
+  const [starting, setStarting] = useState<string>()
+  const requestIds = useRef(new Map<string, string>())
+  const [params] = useSearchParams()
   const navigate = useNavigate()
   useEffect(() => {
     const controller = new AbortController()
-    api<AttemptSummary[]>('/student/attempts', { signal: controller.signal }, false, true).then(setAttempts).catch((error: Error) => {
-      if (!controller.signal.aborted) setError(error.message)
-    })
-    api<NonNullable<typeof chapters>>('/public/course-catalog', { signal: controller.signal }).then(setChapters).catch((error: Error) => {
-      if (!controller.signal.aborted) setError(error.message)
-    })
+    const fail = (failure: Error) => { if (!controller.signal.aborted) setLoadError(failure.message) }
+    api<AttemptSummary[]>('/student/attempts', { signal: controller.signal }, false, true).then(setAttempts).catch(fail)
+    api<Catalog>('/student/mock-catalog', { signal: controller.signal }, false, true).then(setCatalog).catch(fail)
     return () => controller.abort()
-  }, [request])
-  const papers = [
-    { id: 0, label: 'Mini mock', count: 20 }, { id: 1, label: 'Paper 1 full mock', count: 180 }, { id: 2, label: 'Paper 2 full mock', count: 120 },
-  ].map(paper => {
-    const matching = (chapters ?? []).filter(chapter => !paper.id || chapter.paper === paper.id)
-    return { ...paper, names: Array.from(new Set(matching.map(item => item.practiceChapter).filter(Boolean))), available: matching.reduce((sum, item) => sum + (item.mcqCount ?? 0), 0) }
-  })
-  async function start(paper: typeof papers[number]) {
-    setStarting(paper.id); setError('')
+  }, [retry])
+  const ranked = catalog?.mocks.find(mock => mock.ranked && mock.id === params.get('leaderboard'))
+  async function start(mock: Mock) {
+    setStarting(mock.id); setError('')
+    const requestId = requestIds.current.get(mock.id) ?? randomId()
+    requestIds.current.set(mock.id, requestId)
     try {
-      const attempt = await api<Attempt>('/student/attempts', { method: 'POST', body: JSON.stringify({ requestId: randomId(), chapters: paper.names, count: paper.count, durationMinutes: paper.count }) }, false, true)
-      navigate('/app/attempts/' + attempt.id)
-    } catch (error) { setError(error instanceof Error ? error.message : 'Unable to start the mock.') }
+      const attempt = await api<Attempt>('/student/attempts', {
+        method: 'POST', body: JSON.stringify({ requestId, preset: mock.id }),
+      }, false, true)
+      navigate('/app/mocks/' + attempt.id)
+    } catch (failure) { setError(failure instanceof Error ? failure.message : 'Unable to start the mock.') }
     finally { setStarting(undefined) }
   }
 
   return <ScreenLayout>
-    <div className="workspace-heading"><h1>Mock exams</h1><p>Take the Daily Mock or build a timed practice exam from your chosen chapters.</p></div>
-    <div className="workspace-grid workspace-grid-two">
-      <section className="screen-card tile-practice"><h2><Icon icon={Timer}/> Daily Mock</h2><p>Complete today’s timed set and view the leaderboard.</p><Link className="gold-button" to="/app/daily-mock">Open Daily Mock</Link></section>
-      <section className="screen-card tile-plan"><h2><Icon icon={Puzzle}/> Custom mock</h2><p>Choose the chapters, question count and duration.</p><Link className="screen-button" to="/app/mocks/new">Create custom mock</Link></section>
-      <section className="screen-card tile-retain"><h2><Icon icon={Trophy}/> Grand Mock</h2><p>Sit Sunday’s full Paper 1 and see your rank.</p><Link className="gold-button" to="/app/mocks/grand">Open Grand Mock</Link></section>
-    </div>
+    <div className="workspace-heading"><h1><Icon icon={CalendarDays}/> Mocks</h1><p>A fresh Daily Mock every day, plus mocks you build yourself.</p></div>
+    <div className="mock-cards-row"><DailyMockCard/><CustomMockCard/></div>
+    <section className="workspace-section">
+      <h2><Icon icon={Timer}/> Full mocks on the exam screen</h2>
+      <div className="workspace-banner"><p><Icon icon={Laptop}/> For the full exam experience, sit mocks on a computer. Use strike-through, flags and the question navigator. The timer keeps running if you close the tab.</p></div>
+      <ErrorMessage text={loadError || error}/>
+      {loadError && <button className="outline-button" type="button" onClick={() => { setLoadError(''); setRetry(value => value + 1) }}>Try again</button>}
+      {!catalog && !loadError && <LoadingState label="Loading mocks…"/>}
+      {catalog && <div className="workspace-grid workspace-grid-three mock-lobby-papers">{catalog.mocks.map(mock => {
+        const locked = catalog.limited && !mock.free
+        return <article className="screen-card" key={mock.id}>
+          <h3>{mock.title}</h3><p>{mock.count} questions · {mock.count} minutes{mock.ranked && ' · Ranked'}</p>
+          <div className="workspace-actions">
+            {locked ? <Link className="outline-button" to="/app/billing"><Icon icon={LockKeyhole}/> Upgrade to unlock</Link> :
+              <button type="button" className="screen-button" disabled={Boolean(starting) || mock.available < mock.count} onClick={() => void start(mock)}>
+                {starting === mock.id ? 'Preparing…' : mock.available < mock.count ? 'Awaiting question bank' : 'Start mock'}
+              </button>}
+            {mock.ranked && !locked && <Link className="outline-button" to={'?leaderboard=' + encodeURIComponent(mock.id)}>Leaderboard</Link>}
+          </div>
+        </article>
+      })}</div>}
+    </section>
+    {ranked && <RankedBoard key={ranked.id} mock={ranked}/>}
+    <div className="workspace-section"><GrandMockCard/></div>
     <section className="workspace-section">
       <div className="workspace-row"><h2>Mock history</h2><Link to="/app/results">My performance <Icon icon={ArrowRight}/></Link></div>
-      <ErrorMessage text={error}/>
-      {error && <button className="outline-button" type="button" onClick={() => { setError(''); setRequest(value => value + 1) }}>Try again</button>}
-      {!attempts && !error && <LoadingState label="Loading attempts…"/>}
+      {!attempts && !loadError && <LoadingState label="Loading attempts…"/>}
       {attempts?.length ? <ul className="workspace-list">{attempts.map(attempt => <li className="screen-card workspace-row" key={attempt.id}>
-        <div><strong>{attempt.status === 'active' ? 'In progress' : 'Submitted'}</strong><p>{new Date(attempt.createdAt).toLocaleString()} · {attempt.count} questions{attempt.score !== null && ` · ${attempt.score}/${attempt.count} correct`}</p></div>
-        <Link className="outline-button" to={`/app/attempts/${attempt.id}${attempt.status === 'active' ? '' : '/review'}`}>{attempt.status === 'active' ? 'Resume' : 'Review result'}</Link>
-      </li>)}</ul> : attempts && <p>Your custom mocks will appear here.</p>}
-    </section>
-    <section className="workspace-section">
-      <h2>Timed practice papers</h2>
-      <div className="workspace-grid workspace-grid-three">{papers.map(paper => <article className="screen-card" key={paper.id}>
-        <h3>{paper.label}</h3><p>{paper.count} questions · {paper.count} minutes</p>
-        <button type="button" className="outline-button" disabled={starting !== undefined || paper.available < paper.count} onClick={() => void start(paper)}>{starting === paper.id ? 'Preparing…' : paper.available < paper.count ? 'Awaiting question bank' : 'Start mock'}</button>
-      </article>)}</div>
+        <div><strong>{attempt.title ?? (attempt.status === 'active' ? 'Mock in progress' : 'Submitted mock')}</strong><p>{new Date(attempt.createdAt).toLocaleString()} · {attempt.count} questions{attempt.score !== null && (' · ' + attempt.score + '/' + attempt.count + ' correct')}</p></div>
+        <Link className="outline-button" to={attempt.status === 'active' && attempt.mode === 'tutor' ? '/app/practice/' + attempt.id : '/app/attempts/' + attempt.id + (attempt.status === 'submitted' ? '/review' : '')}>{attempt.status === 'active' ? 'Resume' : 'Review result'}</Link>
+      </li>)}</ul> : attempts && <p>Your mock attempts will appear here.</p>}
     </section>
   </ScreenLayout>
 }

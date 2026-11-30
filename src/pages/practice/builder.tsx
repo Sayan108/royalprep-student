@@ -6,9 +6,11 @@ import { api } from '../../shared/api'
 import { ErrorMessage } from '../../shared/ui/error-message'
 import { LoadingState } from '../../shared/ui/loading-state'
 import { ScreenLayout } from '../../widgets/screen-layout'
+import { ChapterGroups } from '../../entities/chapter/groups'
+import type { PracticeChapter } from '../../entities/chapter/syllabus'
 import '../../shared/styles/mocks.css'
 
-type Chapter = { name: string; questionCount: number }
+type Chapter = PracticeChapter
 
 export function PracticeBuilder() {
   const [params] = useSearchParams()
@@ -51,9 +53,9 @@ export function PracticeBuilder() {
         </select></label>
       </div>
       <fieldset className="practice-chapter-picker"><legend>Chapters</legend><p>Leave the chapters unchecked to include all chapters.</p>
-        {chapters.map(chapter => <label className="check" key={chapter.name}><input type="checkbox" checked={selected.includes(chapter.name)} onChange={event => {
+        <ChapterGroups chapters={chapters}>{group => group.map(chapter => <label className="check" key={chapter.name}><input type="checkbox" checked={selected.includes(chapter.name)} onChange={event => {
           setSelected(current => event.target.checked ? [...current, chapter.name] : current.filter(name => name !== chapter.name))
-        }}/>{chapter.name} ({chapter.questionCount})</label>)}
+        }}/>{chapter.name} ({chapter.questionCount})</label>)}</ChapterGroups>
       </fieldset>
       <button className="gold-button" disabled={!Number.isInteger(count) || count < 1 || count > 100}>Start practice</button>
     </form> : <p>No published questions are available yet.</p>)}

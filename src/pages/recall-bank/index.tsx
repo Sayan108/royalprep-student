@@ -8,7 +8,9 @@ import { LoadingState } from '../../shared/ui/loading-state'
 import { ScreenLayout } from '../../widgets/screen-layout/index'
 import { studyActivityEvent } from '../../entities/student/goal'
 
-type Catalog = { chapters: { code: string; title: string }[]; sittings: { key: string; name: string }[] }
+import { groupChapters, type ChapterPlacement } from '../../entities/chapter/syllabus'
+
+type Catalog = { chapters: (ChapterPlacement & { code: string; title: string })[]; sittings: { key: string; name: string }[] }
 type Recall = { id: string; stem: string; topic: string; options: string[]; correct?: number; explanation?: string; why?: string[]; sitting: string; number: number; pearl?: string; trick?: string; keyCheck?: string; alsoIn?: string[] }
 type Page = { items: Recall[]; total: number; offset: number; limit: number }
 type Progress = { id: string; correct: boolean | null; attempts: number; box: number; dueAt: number }
@@ -102,7 +104,11 @@ export function RecallBank({ bank }: { bank?: 'recall' | 'fawzia' }) {
     <div className="workspace-actions" role="group" aria-label="Recall study mode">
       {([['practice', 'Practise'], ['study', 'Read explanations'], ['cards', 'Review flashcards']] as const).map(([value, label]) => <button className={mode === value ? 'screen-button' : 'outline-button'} aria-pressed={mode === value} key={value} onClick={() => { setMode(value); setOffset(0) }}>{label}</button>)}
     </div>
-    {mode !== 'cards' && <label>Chapter <select value={chapter} onChange={event => { setChapter(event.target.value); setOffset(0) }}><option value="">All chapters</option>{catalog?.chapters.map(item => <option key={item.code} value={item.code}>{item.title}</option>)}</select></label>}
+    {mode !== 'cards' && <label>Chapter <select value={chapter} onChange={event => { setChapter(event.target.value); setOffset(0) }}><option value="">All chapters</option>
+      {groupChapters(catalog?.chapters ?? []).flatMap(paper => paper.groups.map(group => <optgroup key={paper.paper + group.id} label={paper.paper ? 'Paper ' + paper.paper + ' · ' + group.label : paper.label}>
+        {group.chapters.map(item => <option key={item.code} value={item.code}>{item.title}</option>)}
+      </optgroup>))}
+    </select></label>}
     {mode !== 'cards' && source === 'recall' && <label>Sitting <select value={sitting} onChange={event => { setSitting(event.target.value); setOffset(0) }}><option value="">All sittings</option><option value="bank">Recall bank</option>{catalog?.sittings.map(item => <option key={item.key} value={item.key}>{item.name}</option>)}</select></label>}
     <ErrorMessage text={catalogError}/>
     <ErrorMessage text={error}/>

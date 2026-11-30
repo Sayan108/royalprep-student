@@ -8,6 +8,8 @@ import { LoadingState } from '../../shared/ui/loading-state'
 import { ScreenLayout } from '../../widgets/screen-layout'
 import { LearningResourceList } from '../../features/learning-resource-list'
 import { RadioPlayer } from '../../widgets/radio-player'
+import { ChapterGroups } from '../../entities/chapter/groups'
+import type { ChapterPlacement } from '../../entities/chapter/syllabus'
 
 const resources = [
   { icon: Repeat, title: 'Revision Packs', text: 'Review the key points from each chapter', route: '/app/revise', tone: 'learn' },
@@ -30,7 +32,7 @@ export function LearningResources() {
   </ScreenLayout>
 }
 
-type Pack = { chapterCode: string; title: string }
+type Pack = ChapterPlacement & { chapterCode: string; title: string }
 
 export function RevisionPacks() {
   const [packs, setPacks] = useState<Pack[]>()
@@ -43,13 +45,13 @@ export function RevisionPacks() {
     })
     return () => controller.abort()
   }, [])
-  const filtered = packs?.filter(pack => `${pack.title} ${pack.chapterCode}`.toLowerCase().includes(query.trim().toLowerCase()))
+  const filtered = packs?.filter(pack => `${pack.title} ${pack.chapterCode} ${pack.groupLabel ?? ''}`.toLowerCase().includes(query.trim().toLowerCase()))
   return <ScreenLayout>
     <div className="workspace-heading"><h1>Revision Packs</h1><p>Review a chapter’s key points and test your recall.</p></div>
     <label className="library-search">Find a pack<input type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder="Search by chapter or code"/></label>
     <ErrorMessage text={error}/>
     {!packs && !error && <LoadingState label="Loading revision packs…"/>}
-    {filtered && (filtered.length ? <div className="workspace-grid">{filtered.map(pack => <Link className="screen-card workspace-tile tile-retain" to={`/app/revise/${encodeURIComponent(pack.chapterCode)}`} key={pack.chapterCode}><p>{pack.chapterCode}</p><strong>{pack.title}</strong></Link>)}</div> :
+    {filtered && (filtered.length ? <ChapterGroups chapters={filtered}>{group => <div className="workspace-grid">{group.map(pack => <Link className="screen-card workspace-tile tile-retain" to={`/app/revise/${encodeURIComponent(pack.chapterCode)}`} key={pack.chapterCode}><p>{pack.chapterCode}</p><strong>{pack.title}</strong></Link>)}</div>}</ChapterGroups> :
       <p>{packs?.length ? 'No revision packs match your search.' : 'No revision packs are available yet.'}</p>)}
     <section className="workspace-section"><LearningResourceList kinds="revision-pack"/></section>
   </ScreenLayout>
