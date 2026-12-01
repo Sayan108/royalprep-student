@@ -1,7 +1,51 @@
-.loading-state { display: flex; align-items: center; gap: .75rem; color: #43516a; padding: 1rem 0; }
-.loading-spinner { width: 1.2rem; height: 1.2rem; border: 2px solid #d5deeb; border-top-color: #b3872c; border-radius: 50%; animation: spin .8s linear infinite; }
-@keyframes spin { to { transform: rotate(360deg); } }
-@media (prefers-reduced-motion: reduce) { .loading-spinner { animation: none; } }
+.loading-state { width: 100%; padding: 1rem 0; }
+.loading-skeleton-block { display: block; border-radius: .55rem; background: linear-gradient(100deg, #eeeae0 25%, #f8f6f1 45%, #eeeae0 65%); background-size: 250% 100%; animation: skeleton-shimmer 1.5s ease-in-out infinite; }
+.loading-skeleton-heading { width: min(42%, 18rem); height: 1.35rem; margin-bottom: .85rem; }
+.loading-skeleton-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .8rem; }
+.loading-skeleton-card { min-width: 0; padding: 1rem; border: 1px solid #eee8da; border-radius: .8rem; background: #fff; }
+.loading-skeleton-card-title { width: 68%; height: 1rem; margin-bottom: 1rem; }
+.loading-skeleton-lines { display: grid; gap: .65rem; }
+.loading-skeleton-line-wide, .loading-skeleton-line, .loading-skeleton-line-short { height: .7rem; }
+.loading-skeleton-line-wide { width: 100%; }
+.loading-skeleton-line { width: 82%; }
+.loading-skeleton-line-short { width: 56%; }
+.loading-state-compact { padding: .5rem 0; }
+.loading-skeleton-compact-line { width: 100%; height: 2.4rem; }
+.app-loading-state { min-height: 100vh; background: #fdfbf6; }
+.app-loading-header { display: flex; height: 64px; align-items: center; justify-content: space-between; padding: 0 3%; background: #17233d; }
+.app-loading-header .loading-skeleton-block, .app-loading-sidebar .loading-skeleton-block, .app-loading-tabbar .loading-skeleton-block { background: linear-gradient(100deg, #293650 25%, #394761 45%, #293650 65%); background-size: 250% 100%; }
+.app-loading-brand { width: 10rem; height: 1.8rem; }
+.app-loading-action { width: 5rem; height: 1.6rem; }
+.app-loading-body { display: grid; grid-template-columns: 240px minmax(0, 1fr); min-height: calc(100vh - 64px); }
+.app-loading-sidebar { display: grid; align-content: start; gap: 1rem; padding: 2rem 1rem; border-right: 1px solid #e8e1d0; background: #fff; }
+.app-loading-nav-item { width: 100%; height: 2.6rem; }
+.app-loading-content { min-width: 0; padding: 2rem 1.75rem 4rem; }
+.app-loading-title { width: min(42%, 20rem); height: 2.5rem; margin-bottom: 1.5rem; }
+.app-loading-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; margin-bottom: 2rem; }
+.app-loading-card { height: 8rem; border: 1px solid #eee8da; border-radius: 1rem; background-color: #fff; }
+.app-loading-section { width: min(30%, 13rem); height: 1.4rem; margin-bottom: 1rem; }
+.app-loading-panel { display: grid; gap: 1.8rem; padding: 1.5rem; border: 1px solid #eee8da; border-radius: 1rem; background: #fff; }
+.app-loading-tabbar { display: none; }
+@keyframes skeleton-shimmer { to { background-position: -250% 0; } }
+@media (max-width: 820px) {
+  .loading-skeleton-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .app-loading-body { display: block; }
+  .app-loading-sidebar { display: none; }
+  .app-loading-content { padding: 1.5rem 1rem 6rem; }
+  .app-loading-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .app-loading-card:last-child { display: none; }
+  .app-loading-tabbar { position: fixed; right: 0; bottom: 0; left: 0; display: flex; justify-content: space-around; gap: .75rem; padding: .75rem 1rem calc(.75rem + env(safe-area-inset-bottom)); border-top: 1px solid #e8e1d0; background: #17233d; }
+  .app-loading-tab { width: 3.5rem; height: 2.2rem; }
+}
+@media (max-width: 480px) {
+  .loading-skeleton-grid { grid-template-columns: 1fr; }
+  .loading-skeleton-card:nth-child(n + 3) { display: none; }
+  .app-loading-content { padding-right: 1rem; padding-left: 1rem; }
+  .app-loading-cards { gap: .65rem; }
+  .app-loading-card { height: 6.5rem; }
+  .app-loading-panel { padding: 1rem; }
+}
+@media (prefers-reduced-motion: reduce) { .loading-skeleton-block { animation: none; } }
 .error-state { display: flex; align-items: flex-start; gap: .65rem; padding: .8rem 1rem; border: 1px solid #e8b6b6; border-radius: .6rem; background: #fff4f4; color: #8d2929; }
 .error-state > span { flex: none; width: 1.25rem; height: 1.25rem; border-radius: 50%; background: #8d2929; color: white; text-align: center; font-weight: 700; line-height: 1.25rem; }
 .error-state p { margin: 0; }

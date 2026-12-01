@@ -1,38 +1,46 @@
+import { lazy } from 'react'
 import { Navigate, Route } from 'react-router-dom'
 import { RequireSession } from './guards/RequireSession'
-import { Home } from '../pages/home/index'
-import { ChapterLibrary } from '../pages/chapter-library/index'
-import { Practice } from '../pages/practice/index'
-import { PracticeHub } from '../pages/practice/hub'
-import { PracticeBuilder } from '../pages/practice/builder'
-import { StudentLogin } from '../pages/student-login/index'
-import { StudyPlanner } from '../pages/study-planner/index'
-import { Dashboard } from '../pages/dashboard/index'
-import { Tools } from '../pages/tools/index'
-import { ChapterPreview } from '../pages/chapter-preview/index'
-import { Mocks } from '../pages/mocks/index'
-import { Performance } from '../pages/mocks/performance'
-import { CreateMock } from '../pages/create-mock/index'
-import { MockAttempt } from '../pages/mock-attempt/index'
-import { Mistakes } from '../pages/mistakes/index'
-import { Flashcards } from '../pages/flashcards/index'
-import { ChapterReader } from '../pages/chapter-reader/index'
-import { StudentProfile } from '../pages/student-profile/index'
-import { Pricing } from '../pages/pricing/index'
-import { GrandMock } from '../pages/mocks/grand'
-import { Tutor } from '../pages/tutor'
-import { Refer, StudentSearch } from '../pages/student-tools'
-import { Welcome } from '../pages/student-profile/welcome'
-import { CourseCatalog, PublicResources } from '../pages/public-resources'
-import { EligibilityCalculator } from '../pages/eligibility-calculator/index'
-import { OrientationGuide } from '../pages/orientation-guide/index'
-import { LastWeek, LearningResources, Radio, RevisionPacks } from '../pages/learning-resources/index'
-import { Masterclass } from '../pages/learning-resources/videos'
-import { Saved } from '../pages/saved'
-import { DailyChallenge, DailyMock } from '../pages/daily-challenge/index'
-import { Notifications } from '../pages/notifications/index'
-import { RevisionPack } from '../pages/revision-pack/index'
-import { RecallBank } from '../pages/recall-bank/index'
+
+const Home = lazy(() => import('../pages/home/index').then(m => ({ default: m.Home })))
+const ChapterLibrary = lazy(() => import('../pages/chapter-library/index').then(m => ({ default: m.ChapterLibrary })))
+const Practice = lazy(() => import('../pages/practice/index').then(m => ({ default: m.Practice })))
+const PracticeHub = lazy(() => import('../pages/practice/hub').then(m => ({ default: m.PracticeHub })))
+const PracticeBuilder = lazy(() => import('../pages/practice/builder').then(m => ({ default: m.PracticeBuilder })))
+const StudentLogin = lazy(() => import('../pages/student-login/index').then(m => ({ default: m.StudentLogin })))
+const StudyPlanner = lazy(() => import('../pages/study-planner/index').then(m => ({ default: m.StudyPlanner })))
+const Dashboard = lazy(() => import('../pages/dashboard/index').then(m => ({ default: m.Dashboard })))
+const Tools = lazy(() => import('../pages/tools/index').then(m => ({ default: m.Tools })))
+const ChapterPreview = lazy(() => import('../pages/chapter-preview/index').then(m => ({ default: m.ChapterPreview })))
+const Mocks = lazy(() => import('../pages/mocks/index').then(m => ({ default: m.Mocks })))
+const Performance = lazy(() => import('../pages/mocks/performance').then(m => ({ default: m.Performance })))
+const CreateMock = lazy(() => import('../pages/create-mock/index').then(m => ({ default: m.CreateMock })))
+const MockAttempt = lazy(() => import('../pages/mock-attempt/index').then(m => ({ default: m.MockAttempt })))
+const Mistakes = lazy(() => import('../pages/mistakes/index').then(m => ({ default: m.Mistakes })))
+const Flashcards = lazy(() => import('../pages/flashcards/index').then(m => ({ default: m.Flashcards })))
+const ChapterReader = lazy(() => import('../pages/chapter-reader/index').then(m => ({ default: m.ChapterReader })))
+const StudentProfile = lazy(() => import('../pages/student-profile/index').then(m => ({ default: m.StudentProfile })))
+const Pricing = lazy(() => import('../pages/pricing/index').then(m => ({ default: m.Pricing })))
+const GrandMock = lazy(() => import('../pages/mocks/grand').then(m => ({ default: m.GrandMock })))
+const Tutor = lazy(() => import('../pages/tutor').then(m => ({ default: m.Tutor })))
+const Refer = lazy(() => import('../pages/student-tools').then(m => ({ default: m.Refer })))
+const StudentSearch = lazy(() => import('../pages/student-tools').then(m => ({ default: m.StudentSearch })))
+const Welcome = lazy(() => import('../pages/student-profile/welcome').then(m => ({ default: m.Welcome })))
+const CourseCatalog = lazy(() => import('../pages/public-resources').then(m => ({ default: m.CourseCatalog })))
+const PublicResources = lazy(() => import('../pages/public-resources').then(m => ({ default: m.PublicResources })))
+const EligibilityCalculator = lazy(() => import('../pages/eligibility-calculator/index').then(m => ({ default: m.EligibilityCalculator })))
+const OrientationGuide = lazy(() => import('../pages/orientation-guide/index').then(m => ({ default: m.OrientationGuide })))
+const LastWeek = lazy(() => import('../pages/learning-resources/index').then(m => ({ default: m.LastWeek })))
+const LearningResources = lazy(() => import('../pages/learning-resources/index').then(m => ({ default: m.LearningResources })))
+const Radio = lazy(() => import('../pages/learning-resources/index').then(m => ({ default: m.Radio })))
+const RevisionPacks = lazy(() => import('../pages/learning-resources/index').then(m => ({ default: m.RevisionPacks })))
+const Masterclass = lazy(() => import('../pages/learning-resources/videos').then(m => ({ default: m.Masterclass })))
+const Saved = lazy(() => import('../pages/saved').then(m => ({ default: m.Saved })))
+const DailyChallenge = lazy(() => import('../pages/daily-challenge/index').then(m => ({ default: m.DailyChallenge })))
+const DailyMock = lazy(() => import('../pages/daily-challenge/index').then(m => ({ default: m.DailyMock })))
+const Notifications = lazy(() => import('../pages/notifications/index').then(m => ({ default: m.Notifications })))
+const RevisionPack = lazy(() => import('../pages/revision-pack/index').then(m => ({ default: m.RevisionPack })))
+const RecallBank = lazy(() => import('../pages/recall-bank/index').then(m => ({ default: m.RecallBank })))
 
 export const studentRoutes = <>
   <Route path="/" element={<Home/>}/>

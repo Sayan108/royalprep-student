@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api, ApiError } from '../../shared/api'
 import { Icon } from '../../shared/ui/icon'
+import { LoadingState } from '../../shared/ui/loading-state'
 import '../../shared/styles/mocks.css'
 
 export type DailyOverview = {
@@ -49,7 +50,7 @@ export function DailyMockCard() {
       {open && <span className="mock-countdown"><Icon icon={Timer}/> Closes in {countdown(remaining)}</span>}
     </div>
     <h2><Icon icon={CalendarDays}/> Today’s Daily Mock</h2>
-    {availability === 'loading' && <p>Loading today’s mock…</p>}
+    {availability === 'loading' && <LoadingState label="Loading today’s mock…" compact/>}
     {(availability === 'unavailable' || (availability === 'ready' && !open)) && <p>Check back for the next Daily Mock at 11:30 AM IST.</p>}
     {availability === 'error' && <div><p>Couldn’t load today’s mock.</p><button type="button" className="outline-button" onClick={() => { setAvailability('loading'); setRetry(value => value + 1) }}>Try again</button></div>}
     {open && data && <>
