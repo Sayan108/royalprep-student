@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { api } from '../../shared/api'
-import { masterclassSlots } from '../../shared/config/masterclass'
 import { ErrorMessage } from '../../shared/ui/error-message'
 import { LoadingState } from '../../shared/ui/loading-state'
 import { ScreenLayout } from '../../widgets/screen-layout'
@@ -22,9 +21,8 @@ export function StudentSearch() {
     })
     return () => controller.abort()
   }, [query])
-  const videos = query ? masterclassSlots.filter(video => video.title.toLowerCase().includes(query.toLowerCase())) : []
   return <ScreenLayout>
-    <div className="workspace-heading"><h1>Search</h1><p>Find chapters, questions, Revision Packs and planned Masterclass lessons.</p></div>
+    <div className="workspace-heading"><h1>Search</h1><p>Find chapters, questions and Revision Packs.</p></div>
     <form className="screen-card" onSubmit={event => { event.preventDefault(); setParams(text.trim() ? { q: text.trim() } : {}) }}>
       <label>Search study materials<input type="search" value={text} onChange={event => setText(event.target.value)} maxLength={120} required minLength={2}/></label>
       <button className="gold-button">Search</button>
@@ -37,9 +35,8 @@ export function StudentSearch() {
         {result.chapters.map(item => <li key={'note-' + item.id}><Link to={'/app/chapters/' + item.id}>{item.title}</Link> · Chapter</li>)}
         {result.questions.map(item => <li key={'question-' + item.id}><Link to={'/practice?' + new URLSearchParams({ chapter: item.chapter, question: item.id })}>{item.title}</Link> · Question</li>)}
         {result.packs.map(item => <li key={'pack-' + item.chapterCode}><Link to={'/app/revise/' + encodeURIComponent(item.chapterCode)}>{item.title}</Link> · Revision Pack</li>)}
-        {videos.map(item => <li key={'video-' + item.number}><Link to={'/app/videos#lesson-' + item.number}>{item.title}</Link> · Planned lesson</li>)}
       </ul>
-      {!(result.chapters.length || result.questions.length || result.packs.length || videos.length) && <p>No materials match this search.</p>}
+      {!(result.chapters.length || result.questions.length || result.packs.length) && <p>No materials match this search.</p>}
     </section>}
   </ScreenLayout>
 }

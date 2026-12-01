@@ -1,4 +1,4 @@
-import { Bookmark, CircleHelp, Flag, Headphones, Layers, Repeat, Star, Video } from 'lucide-react'
+import { Bookmark, CircleHelp, Flag, Headphones, Layers, Repeat, Star } from 'lucide-react'
 import { Icon } from '../../shared/ui/icon'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
@@ -17,7 +17,6 @@ const resources = [
   { icon: Star, title: 'Fawzia sheet', text: 'Practise questions based on Fawzia sheet concepts', route: '/app/fawzia', tone: 'retain' },
   { icon: Layers, title: 'Flashcards', text: 'Use shared decks or review your own cards', route: '/app/flashcards', tone: 'plan' },
   { icon: Headphones, title: 'RoyalPrep Radio', text: 'Listen to the free sample episode', route: '/app/audio', tone: 'learn' },
-  { icon: Video, title: 'Masterclass videos', text: 'Browse the planned lessons', route: '/app/videos', tone: 'practice' },
   { icon: Flag, title: 'Last week & exam eve', text: 'Plan your final review', route: '/app/lastweek', tone: 'retain' },
   { icon: Bookmark, title: 'Saved', text: 'Find the questions and resources you bookmarked', route: '/app/saved', tone: 'plan' },
 ]

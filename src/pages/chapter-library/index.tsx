@@ -64,7 +64,7 @@ export function ChapterLibrary() {
   const activePaper = papers.some(item => item.paper === paper) ? paper : papers[0]?.paper
   const term = query.trim().toLowerCase()
   const filtered = catalog.filter(entry =>
-    (term ? `${entry.name} ${entry.groupLabel ?? ''} ${entry.code ?? ''}`.toLowerCase().includes(term) : (entry.paper ?? 0) === activePaper) &&
+    (term ? `${entry.name} ${entry.groupLabel ?? ''} ${entry.code ?? ''}`.toLowerCase().includes(term) : (entry.paper === 1 || entry.paper === 2 ? entry.paper : 0) === activePaper) &&
     (!bookmarkedOnly || bookmarks.includes(entry.key)),
   )
   function toggleBookmark(key: string) {

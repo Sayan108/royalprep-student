@@ -1,7 +1,7 @@
 import {
   Bell, BookOpen, Bookmark, Bot, Brain, CalendarDays, ChartNoAxesCombined, CircleHelp,
   ClipboardPenLine, Flag, Handshake, Headphones, House, Layers, LibraryBig,
-  Puzzle, Repeat, Search, Star, Target, Timer, Trophy, User, Video, Wrench, type LucideIcon,
+  Puzzle, Repeat, Search, Star, Target, Timer, Trophy, User, Wrench, type LucideIcon,
 } from 'lucide-react'
 
 type NavigationItem = { to: string; icon: LucideIcon; label: string; end?: boolean }
@@ -13,7 +13,6 @@ export const studentNavigation: { label: string; items: NavigationItem[] }[] = [
   ] },
   { label: 'Learn', items: [
     { to: '/app/chapters', icon: BookOpen, label: 'Chapters' },
-    { to: '/app/videos', icon: Video, label: 'Masterclass videos' },
     { to: '/app/tutor', icon: Bot, label: 'AI tutor' },
     { to: '/app/search', icon: Search, label: 'Search' },
     { to: '/app/resources', icon: LibraryBig, label: 'Learning resources', end: true },

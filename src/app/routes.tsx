@@ -34,7 +34,6 @@ const LastWeek = lazy(() => import('../pages/learning-resources/index').then(m =
 const LearningResources = lazy(() => import('../pages/learning-resources/index').then(m => ({ default: m.LearningResources })))
 const Radio = lazy(() => import('../pages/learning-resources/index').then(m => ({ default: m.Radio })))
 const RevisionPacks = lazy(() => import('../pages/learning-resources/index').then(m => ({ default: m.RevisionPacks })))
-const Masterclass = lazy(() => import('../pages/learning-resources/videos').then(m => ({ default: m.Masterclass })))
 const Saved = lazy(() => import('../pages/saved').then(m => ({ default: m.Saved })))
 const DailyChallenge = lazy(() => import('../pages/daily-challenge/index').then(m => ({ default: m.DailyChallenge })))
 const DailyMock = lazy(() => import('../pages/daily-challenge/index').then(m => ({ default: m.DailyMock })))
@@ -72,7 +71,7 @@ export const studentRoutes = <>
   <Route path="/app/revise/:code" element={<RequireSession><RevisionPack/></RequireSession>}/>
   <Route path="/app/recalls" element={<RequireSession><RecallBank key="recall" bank="recall"/></RequireSession>}/>
   <Route path="/app/fawzia" element={<RequireSession><RecallBank key="fawzia" bank="fawzia"/></RequireSession>}/>
-  <Route path="/app/videos" element={<RequireSession><Masterclass/></RequireSession>}/>
+  <Route path="/app/videos" element={<Navigate to="/app/resources" replace/>}/>
   <Route path="/app/audio" element={<RequireSession><Radio/></RequireSession>}/>
   <Route path="/app/lastweek" element={<RequireSession><LastWeek/></RequireSession>}/>
   <Route path="/app/saved" element={<RequireSession><Saved/></RequireSession>}/>

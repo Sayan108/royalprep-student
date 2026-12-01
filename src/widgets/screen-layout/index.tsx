@@ -36,9 +36,6 @@ export function ScreenLayout({ children, admin = false, navigation = true }: { c
     }
   }, [signedIn])
   useEffect(() => {
-    if (/^#lesson-\d+$/.test(location.hash)) document.getElementById(location.hash.slice(1))?.scrollIntoView()
-  }, [location.hash])
-  useEffect(() => {
     if (!signedIn) return
     const token = sessionStorage.getItem('rp-student')
     if (!token || typeof WebSocket === 'undefined') return

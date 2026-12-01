@@ -5,7 +5,7 @@ import { LoadingState } from '../../shared/ui/loading-state'
 
 type Resource = { id: string; kind: string; title: string; summary: string; body: string }
 const labels: Record<string, string> = {
-  'revision-pack': 'Revision Packs', radio: 'RoyalPrep Radio', masterclass: 'Masterclass videos',
+  'revision-pack': 'Revision Packs', radio: 'RoyalPrep Radio',
   'mixed-bag': 'Mixed Bag recalls', 'fawzia-sheet': 'Fawzia sheets', 'last-week': 'Last week', 'exam-eve': 'Exam eve',
 }
 const savedPath = '/student/saved-resources'
@@ -24,7 +24,7 @@ export function LearningResourceList({ kinds, savedOnly = false }: { kinds?: str
       : api<Resource[]>('/public/learning-resources', options)
     Promise.all([resourcesRequest, savedRequest]).then(([items, savedItems]) => {
       const allowed = kinds?.split(',')
-      setResources(allowed ? items.filter(item => allowed.includes(item.kind)) : items)
+      setResources(items.filter(item => item.kind !== 'masterclass' && (!allowed || allowed.includes(item.kind))))
       setSaved(savedItems.map(item => item.id))
     }).catch((error: Error) => {
       if (!controller.signal.aborted) setError(error.message)
