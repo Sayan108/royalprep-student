@@ -7,6 +7,7 @@ import { Link, useParams } from 'react-router-dom'
 import { ErrorMessage } from '../../shared/ui/error-message/index'
 import { ScreenLayout } from '../../widgets/screen-layout/index'
 import type { Attempt } from '../../entities/attempt'
+import { studyActivityEvent } from '../../entities/student/goal'
 import { api } from '../../shared/api/index'
 import '../../shared/styles/mocks.css'
 import { ExamCalculator } from './calculator'
@@ -52,6 +53,7 @@ export function MockAttempt() {
     setBusy(true); setError(''); setMessage('')
     try {
       update(await api<Attempt>(`/student/attempts/${encodeURIComponent(attempt.id)}${path}`, { method, body: JSON.stringify(body) }, false, true))
+      if (path === '/submit') window.dispatchEvent(new Event(studyActivityEvent))
       setMessage('Saved.')
     } catch (e) { setError((e as Error).message) }
     finally { setBusy(false) }

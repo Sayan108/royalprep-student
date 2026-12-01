@@ -1,6 +1,6 @@
 import {
   Bell, BookOpen, Bookmark, Bot, Brain, CalendarDays, ChartNoAxesCombined, CircleHelp,
-  ClipboardPenLine, CreditCard, Flag, Handshake, Headphones, House, Layers, LibraryBig,
+  ClipboardPenLine, Flag, Handshake, Headphones, House, Layers, LibraryBig,
   Puzzle, Repeat, Search, Star, Target, Timer, Trophy, User, Video, Wrench, type LucideIcon,
 } from 'lucide-react'
 
@@ -40,7 +40,6 @@ export const studentNavigation: { label: string; items: NavigationItem[] }[] = [
   ] },
   { label: 'Me', items: [
     { to: '/app/profile', icon: User, label: 'Profile & privacy' },
-    { to: '/app/billing', icon: CreditCard, label: 'Plan & billing' },
     { to: '/app/refer', icon: Handshake, label: 'Refer a friend' },
     { to: '/app/notifications', icon: Bell, label: 'Inbox' },
     { to: '/tools', icon: Wrench, label: 'Study tools', end: true },

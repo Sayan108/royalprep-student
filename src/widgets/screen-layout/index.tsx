@@ -7,7 +7,7 @@ import brandMark from '../../shared/assets/royalprep-logo-256.png'
 import { apiOrigin, chapterNotesEnabled } from '../../shared/config/index'
 import { api } from '../../shared/api'
 import { loadStudentInbox, notificationsChangedEvent } from '../../shared/notifications/index'
-import { loadStudyGoal, studyActivityEvent, type StudyGoal } from '../../entities/student/goal'
+import { GoalRing } from './goal-ring'
 import { SnackbarMessage } from '../../shared/ui/snackbar'
 import { ErrorMessage } from '../../shared/ui/error-message'
 import { studentNavigation, studentTabs } from './navigation'
@@ -16,7 +16,6 @@ export function ScreenLayout({ children, admin = false, navigation = true }: { c
   const [menuOpen, setMenuOpen] = useState(false)
   const [notification, setNotification] = useState<{ message: string; sequence: number }>()
   const [unreadNotifications, setUnreadNotifications] = useState(0)
-  const [goal, setGoal] = useState<StudyGoal>()
   const [signingOut, setSigningOut] = useState(false)
   const [signOutError, setSignOutError] = useState('')
   const menuButton = useRef<HTMLButtonElement>(null)
@@ -36,14 +35,6 @@ export function ScreenLayout({ children, admin = false, navigation = true }: { c
       window.removeEventListener(notificationsChangedEvent, updateUnreadCount)
     }
   }, [signedIn])
-  useEffect(() => {
-    if (!studentWorkspace) return
-    const controller = new AbortController()
-    const update = () => void loadStudyGoal(controller.signal).then(setGoal).catch(() => {})
-    update()
-    window.addEventListener(studyActivityEvent, update)
-    return () => { controller.abort(); window.removeEventListener(studyActivityEvent, update) }
-  }, [studentWorkspace])
   useEffect(() => {
     if (/^#lesson-\d+$/.test(location.hash)) document.getElementById(location.hash.slice(1))?.scrollIntoView()
   }, [location.hash])
@@ -90,9 +81,7 @@ export function ScreenLayout({ children, admin = false, navigation = true }: { c
     <header className="screen-header">
       <Link to={admin ? '/admin' : '/'} className="screen-brand"><img className="brand-mark" src={brandMark} alt=""/><span>Royal<span>Prep</span></span></Link>
       <div className="screen-header-actions">
-        {studentWorkspace && goal && <Link className="header-goal" to="/app" aria-label={`Daily goal: ${goal.done} of ${goal.target} questions`}>
-          <span>Daily goal</span><progress value={Math.min(goal.done, goal.target)} max={goal.target} aria-label="Daily goal progress"/><strong>{goal.done}/{goal.target}</strong>
-        </Link>}
+        {studentWorkspace && <GoalRing/>}
         <span className="header-badge">{admin ? 'Admin' : 'MRCS Part A'}</span>
         {!admin && navigation && !signedIn && <Link className="screen-public-sign-in" to="/sign-in">Log in</Link>}
         {studentWorkspace && <Link className="screen-inbox-link" to="/app/notifications" aria-label={unreadNotifications ? `Inbox, ${unreadNotifications} unread` : 'Inbox'}>

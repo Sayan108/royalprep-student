@@ -1,0 +1,28 @@
+.dashboard-progress h2, .dashboard-progress h3 { margin: 0; }
+.dashboard-progress > header { margin-bottom: 9px; }
+.dashboard-performance-link { font-size: .85rem; font-weight: 800; }
+.dashboard-progress-grid { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 10px; }
+.dashboard-progress .screen-card { padding: 14px; }
+.dashboard-progress h3 { font-size: .95rem; }
+.dashboard-score-summary { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 11px; margin-block: 8px 10px; }
+.dashboard-score-summary > strong { font: 700 2rem/1 var(--font-head); }
+.dashboard-score-summary span, .dashboard-score-summary small { font-size: .8rem; }
+.dashboard-score-summary small, .dashboard-review-list small { display: block; margin: 2px 0 0; }
+.dashboard-score-summary [data-direction="up"] { color: #206648; }
+.dashboard-score-summary [data-direction="down"] { color: #974225; }
+.dashboard-score-chart { display: grid; grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.dashboard-score-chart a { display: grid; justify-items: center; gap: 3px; padding: 4px; border-radius: 8px; font-size: .76rem; white-space: nowrap; }
+.dashboard-score-chart a:hover { background: var(--cream); text-decoration: none; }
+.dashboard-score-chart time { font-size: .69rem; color: var(--navy-2); }
+.dashboard-score-track { display: flex; align-items: flex-end; width: 100%; max-width: 40px; height: 66px; border-radius: 6px; background: var(--learn-bg); overflow: hidden; }
+.dashboard-score-track span { display: block; width: 100%; background: var(--navy-2); border-radius: 6px; }
+.dashboard-score-chart li:last-child .dashboard-score-track span { background: var(--gold); }
+.dashboard-review-list { display: grid; gap: 5px; margin: 9px 0 0; padding: 0; list-style: none; }
+.dashboard-review-list a { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; padding: 8px 9px; border-radius: 9px; background: var(--practice-bg); font-size: .83rem; }
+.dashboard-review-list a:hover { text-decoration: none; box-shadow: inset 0 0 0 1px var(--line); }
+.dashboard-review-score { white-space: nowrap; font-weight: 800; }
+.dashboard-review-list small { color: var(--navy-2); font-size: .74rem; }
+.dashboard-progress-empty p { margin: 8px 0; font-size: .85rem; }
+@media (max-width: 640px) {
+  .dashboard-progress-grid { grid-template-columns: minmax(0, 1fr); }
+}

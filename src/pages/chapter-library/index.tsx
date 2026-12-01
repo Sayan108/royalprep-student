@@ -1,5 +1,5 @@
 import { LoadingState } from '../../shared/ui/loading-state'
-import { Bookmark, BookOpen, Search } from 'lucide-react'
+import { Bookmark, BookOpen, Check, Lock, Search } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { ErrorMessage } from '../../shared/ui/error-message/index'
@@ -9,6 +9,7 @@ import { api } from '../../shared/api/index'
 import type { ChapterSummary } from '../../entities/chapter'
 import { groupChapters, type PracticeChapter, type ChapterPlacement } from '../../entities/chapter/syllabus'
 import { ChapterGroups } from '../../entities/chapter/groups'
+import { chapterIcon, paperIcon } from '../../entities/chapter/icons'
 import { Icon } from '../../shared/ui/icon'
 import '../../shared/styles/library.css'
 
@@ -73,30 +74,51 @@ export function ChapterLibrary() {
   }
 
   return <ScreenLayout>
-    <div className="library-heading"><h1><Icon icon={BookOpen}/> Chapters</h1><p>{chapterNotesEnabled ? 'Browse chapter notes and practice by paper and subject.' : 'Browse published practice questions by paper and subject.'}</p></div>
-    <div className="chapter-library-tools">
-      <label className="library-search"><span><Icon icon={Search}/> Search chapters</span><input type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder="Search by chapter, code or subject" /></label>
-      <button className="outline-button" type="button" aria-pressed={bookmarkedOnly} onClick={() => setBookmarkedOnly(value => !value)}><Icon icon={Bookmark}/> Bookmarked</button>
+    <div className="chapter-library">
+      <header className="chapter-library-tools">
+        <h1><Icon icon={BookOpen}/> Chapters</h1>
+        <label className="library-search"><Icon icon={Search}/><input aria-label="Search chapters" type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder="Search by chapter, code or subject" /></label>
+        <button className="outline-button" type="button" aria-pressed={bookmarkedOnly} onClick={() => setBookmarkedOnly(value => !value)}><Icon icon={Bookmark}/> Bookmarked</button>
+      </header>
+      {papers.length > 0 && <div className="chapter-paper-tabs" role="group" aria-label="Filter chapters by paper">
+        {papers.map(item => <button className="outline-button" key={item.paper} type="button" aria-pressed={!term && activePaper === item.paper} onClick={() => { setPaper(item.paper); setQuery('') }}>
+          <Icon icon={paperIcon(item.paper)}/> {item.paper ? `Paper ${item.paper}` : 'Other chapters'} <small>{item.groups.reduce((total, group) => total + group.chapters.length, 0)}</small>
+        </button>)}
+      </div>}
+      {chapterNotesEnabled && <><ErrorMessage text={notesError}/>{notesError && <button className="outline-button" type="button" onClick={loadNotes}>Retry chapter notes</button>}
+        {!notes && !notesError && <LoadingState label="Loading chapter notes..."/>}</>}
+      <ErrorMessage text={error}/>
+      {error && <button className="outline-button" type="button" onClick={load} disabled={loading}>Try again</button>}
+      {loading && <LoadingState label="Loading chapters..."/>}
+      {filtered.length ? <div className={term ? undefined : 'chapter-library-single-paper'}><ChapterGroups chapters={filtered}>{entries => <ul className="chapter-card-grid workspace-list">
+        {entries.map(chapter => {
+          const note = chapter.notes[0]
+          const locked = note?.canRead === false
+          const sections = note?.sectionTitles?.length
+          const meta = [
+            sections ? `${sections} ${sections === 1 ? 'section' : 'sections'}` : '',
+            chapter.practice ? `${chapter.practice.questionCount} MCQs` : '',
+          ].filter(Boolean).join(' · ')
+          const practiceUrl = chapter.practice ? '/practice?chapter=' + encodeURIComponent(chapter.practice.name) : undefined
+          const chapterUrl = note ? '/app/chapters/' + note.id : practiceUrl
+          if (!chapterUrl) return null
+          return <li className="screen-card chapter-library-card" key={chapter.key}>
+            <Link className="chapter-card-main" to={chapterUrl}>
+              <span className="chapter-card-icon"><Icon icon={locked ? Lock : chapterIcon(chapter.group, chapter.code)}/></span>
+              <span className="chapter-card-copy">
+                <strong>{chapter.name}</strong>
+                {meta && <small>{meta}</small>}
+                {locked ? <small>Notes unavailable</small> : note?.lastReadAt && <small><Icon icon={Check}/> Reading started</small>}
+              </span>
+            </Link>
+            <button className="outline-button chapter-bookmark" type="button" aria-label={`Bookmark ${chapter.name}`} aria-pressed={bookmarks.includes(chapter.key)} onClick={() => toggleBookmark(chapter.key)}><Icon icon={Bookmark}/></button>
+            {(note && practiceUrl || chapter.notes.length > 1) && <div className="chapter-card-links">
+              {note && practiceUrl && <Link to={practiceUrl}>Practise</Link>}
+              {chapter.notes.slice(1).map((item, index) => <Link key={item.id} to={'/app/chapters/' + item.id}>Notes {index + 2}</Link>)}
+            </div>}
+          </li>
+        })}
+      </ul>}</ChapterGroups></div> : !loading && !error && (!chapterNotesEnabled || notes || notesError) && <p>{bookmarkedOnly ? 'No bookmarked chapters here yet.' : catalog.length ? 'No chapters match your search.' : 'No published chapters are available yet.'}</p>}
     </div>
-    {papers.length > 0 && <div className="chapter-paper-tabs" role="group" aria-label="Filter chapters by paper">
-      {papers.map(item => <button className="outline-button" key={item.paper} type="button" aria-pressed={!term && activePaper === item.paper} onClick={() => { setPaper(item.paper); setQuery('') }}>
-        {item.paper ? `Paper ${item.paper}` : 'Other chapters'} <small>{item.groups.reduce((total, group) => total + group.chapters.length, 0)}</small>
-      </button>)}
-    </div>}
-    {chapterNotesEnabled && <><ErrorMessage text={notesError}/>{notesError && <button className="outline-button" type="button" onClick={loadNotes}>Retry chapter notes</button>}
-      {!notes && !notesError && <LoadingState label="Loading chapter notes..."/>}</>}
-    <ErrorMessage text={error}/>
-    {error && <button className="outline-button" type="button" onClick={load} disabled={loading}>Try again</button>}
-    {loading && <LoadingState label="Loading chapters..."/>}
-    {filtered.length ? <ChapterGroups chapters={filtered}>{entries => <ul className="workspace-grid workspace-list">
-      {entries.map(chapter => <li className="screen-card chapter-library-card" key={chapter.key}>
-        {chapter.code && <small>{chapter.code}</small>}
-        <h4>{chapter.name}</h4><div className="workspace-actions">
-          {chapter.notes.map((note, index) => <Link className="screen-button" key={note.id} to={'/app/chapters/' + note.id}>Read notes{chapter.notes.length > 1 ? ` ${index + 1}` : ''}</Link>)}
-          {chapter.practice && <Link className="outline-button" to={'/practice?chapter=' + encodeURIComponent(chapter.practice.name)}>Practice ({chapter.practice.questionCount})</Link>}
-          <button className="outline-button chapter-bookmark" type="button" aria-label={`Bookmark ${chapter.name}`} aria-pressed={bookmarks.includes(chapter.key)} onClick={() => toggleBookmark(chapter.key)}><Icon icon={Bookmark}/></button>
-        </div>
-      </li>)}
-    </ul>}</ChapterGroups> : !loading && !error && (!chapterNotesEnabled || notes || notesError) && <p>{bookmarkedOnly ? 'No bookmarked chapters here yet.' : catalog.length ? 'No chapters match your search.' : 'No published chapters are available yet.'}</p>}
   </ScreenLayout>
 }

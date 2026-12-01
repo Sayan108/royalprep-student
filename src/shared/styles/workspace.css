@@ -29,9 +29,6 @@
   white-space: nowrap;
 }
 .screen-public-sign-in, .screen-inbox-link { color: white; font-weight: 700; }
-.header-goal { display: grid; grid-template-columns: auto auto; gap: 2px 8px; color: white; font-size: .72rem; line-height: 1.15; white-space: nowrap; }
-.header-goal span { grid-column: 1 / -1; }
-.header-goal progress { width: 52px; align-self: center; accent-color: #e9c34f; }
 .screen-inbox-link {
   position: relative;
   display: grid;
@@ -166,7 +163,6 @@
   .student-tabbar .ui-icon { display: block; margin: 0 auto 3px; }
 }
 @media (max-width: 600px) {
-  .header-goal { display: none; }
   .workspace-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .workspace-metrics .screen-card { padding: 13px; }
   .workspace-grid-three { grid-template-columns: 1fr; }
@@ -175,4 +171,29 @@
 }
 @media (max-width: 450px) {
   .student-workspace .header-badge { display: none; }
+}
+.goal-ring { position: relative; }
+.goal-ring-trigger { display: flex; align-items: center; gap: 5px; padding: 3px; border: 0; border-radius: 8px; background: transparent; color: white; cursor: pointer; }
+.goal-ring-trigger > svg { flex: none; }
+.goal-ring-track, .goal-ring-arc { fill: none; stroke-width: 4; }
+.goal-ring-track { stroke: #ffffff45; }
+.goal-ring-arc { stroke: var(--gold-soft); stroke-linecap: round; transition: stroke-dashoffset .25s ease; }
+.goal-ring-complete .goal-ring-arc { stroke: #80dcb0; }
+.goal-ring-trigger text { fill: currentColor; font-size: 10px; font-weight: 800; }
+.goal-ring-check { fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+.goal-ring-label { display: grid; text-align: left; line-height: 1.15; white-space: nowrap; font-size: .8rem; }
+.goal-ring-label small { margin: 2px 0 0; color: inherit; font-size: .65rem; }
+.goal-ring-popover { position: absolute; z-index: 2; inset: 100% 0 auto auto; width: min(290px, calc(100vw - 24px)); color: var(--navy); background: white; padding: 13px; border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--card-shadow); }
+.goal-ring-popover h2 { font-size: 1rem; margin: 0; }
+.goal-ring-popover dl { margin: 8px 0; }
+.goal-ring-popover dl > div { display: flex; justify-content: space-between; gap: 10px; padding: 4px 0; font-size: .85rem; }
+.goal-ring-popover dl > div:last-child { border-top: 1px solid var(--line); font-weight: 800; }
+.goal-ring-popover dd { margin: 0; }
+.goal-ring-popover p { margin: 7px 0; font-size: .82rem; }
+@media (max-width: 600px) {
+  .goal-ring-label { display: none; }
+  .goal-ring-popover { position: fixed; inset: 58px 12px auto auto; }
+}
+@media (max-width: 420px) {
+  .student-workspace .screen-header, .student-workspace .screen-header-actions { gap: 6px; }
 }

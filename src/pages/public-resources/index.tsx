@@ -1,6 +1,6 @@
-import { ArrowLeft, ArrowRight } from 'lucide-react'
+import { ArrowLeft, ArrowRight, BookOpen, ListTree } from 'lucide-react'
 import { Icon } from '../../shared/ui/icon'
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { api } from '../../shared/api'
 import { dateLabel, examSource, sittings } from '../../shared/config/exams'
@@ -11,6 +11,8 @@ import { ScreenLayout } from '../../widgets/screen-layout'
 import { RadioPlayer } from '../../widgets/radio-player'
 import { FreeQuestion } from '../../widgets/free-question'
 import { ChapterGroups } from '../../entities/chapter/groups'
+import { chapterIcon } from '../../entities/chapter/icons'
+import { chapterHeadingText, withChapterHeadingIcons } from '../../entities/chapter/note-icons'
 import type { ChapterPlacement } from '../../entities/chapter/syllabus'
 import founder from '../../shared/assets/founder-bismoy.jpg'
 
@@ -70,11 +72,12 @@ export function CourseCatalog() {
       .then(setSample).catch((error: Error) => { if (!controller.signal.aborted) setError(error.message) })
     return () => controller.abort()
   }, [selected])
+  const sampleHtml = useMemo(() => sample ? withChapterHeadingIcons(sample.documentHtml) : undefined, [sample])
   const filtered = chapters?.filter(item => `${item.title} ${item.groupLabel ?? ''} ${item.code ?? ''}`.toLowerCase().includes(query.trim().toLowerCase()))
   return <ScreenLayout navigation={false}>
     <div className="public-page">
       <p><Link to={chapter ? '/mrcs-part-a' : '/'}><Icon icon={ArrowLeft}/> {chapter ? 'All chapters' : 'RoyalPrep home'}</Link></p>
-      <div className="workspace-heading"><h1>{selected?.title ?? 'MRCS Part A'}</h1><p>{selected?.summary ?? 'Explore the chapter notes, practice questions and timed mocks for MRCS Part A.'}</p></div>
+      <div className="workspace-heading"><h1><Icon icon={selected ? chapterIcon(selected.group, selected.code) : BookOpen}/> {selected?.title ?? 'MRCS Part A'}</h1><p>{selected?.summary ?? 'Explore the chapter notes, practice questions and timed mocks for MRCS Part A.'}</p></div>
       <ErrorMessage text={error}/>
       {!chapters && !error && <LoadingState label="Loading the course…"/>}
       {chapter ? selected ? <>
@@ -82,13 +85,13 @@ export function CourseCatalog() {
           <Link className="gold-button" to={'/app/chapters/' + selected.id}>Read chapter notes</Link>
           <Link className="outline-button" to={'/practice?chapter=' + encodeURIComponent(selected.practiceChapter)}>Practise this chapter</Link>
         </div>
-        {Boolean(selected.toc?.length) && <section className="screen-card workspace-section"><h2>In this chapter</h2><ul>{selected.toc!.map((item, index) => <li key={index}>{item.title}{item.previouslyAsked && ' · Previously asked'}</li>)}</ul></section>}
-        {sample && <div className="workspace-section"><h2>Free chapter sample</h2><SandboxedDocument title={sample.title} documentHtml={sample.documentHtml}/></div>}
+        {Boolean(selected.toc?.length) && <section className="screen-card workspace-section"><h2><Icon icon={ListTree}/> In this chapter</h2><ul>{selected.toc!.map((item, index) => <li key={index}><Icon icon={ListTree}/> {chapterHeadingText(item.title).trim()}{item.previouslyAsked && ' · Previously asked'}</li>)}</ul></section>}
+        {sample && sampleHtml && <div className="workspace-section"><h2>Free chapter sample</h2><SandboxedDocument title={sample.title} documentHtml={sampleHtml}/></div>}
       </> : chapters && <p>This chapter is outside the current published catalog.</p> : <>
         <div className="workspace-actions"><Link className="gold-button" to="/signup">Start free</Link><Link className="outline-button" to="/mrcs-exam-dates">Exam dates</Link></div>
         <label className="library-search">Find a chapter<input type="search" value={query} onChange={event => setQuery(event.target.value)}/></label>
         {filtered && <ChapterGroups chapters={filtered}>{group => <div className="workspace-grid">{group.map(item => <Link className="screen-card workspace-tile" to={chapterLink(item)} key={item.id}>
-          <strong>{item.title}</strong>{(item.code || item.freeSample) && <p>{[item.code, item.freeSample ? 'Free sample' : null].filter(Boolean).join(' · ')}</p>}
+          <strong><Icon icon={chapterIcon(item.group, item.code)}/> {item.title}</strong>{(item.code || item.freeSample) && <p>{[item.code, item.freeSample ? 'Free sample' : null].filter(Boolean).join(' · ')}</p>}
         </Link>)}</div>}</ChapterGroups>}
         {filtered?.length === 0 && <p>No chapters match.</p>}
       </>}
@@ -98,9 +101,9 @@ export function CourseCatalog() {
 
 const faq = [
   ['What is RoyalPrep?', 'RoyalPrep is an independent MRCS preparation platform. It includes illustrated notes, questions, mocks and revision tools.'],
-  ['Can I start for free?', 'Yes. Create an account to use the free study tools, daily content and Grand Mock.'],
+  ['Can I start for free?', 'Yes. Create an account for free access to all published study content.'],
   ['What is a Grand Mock?', 'A weekly full-length Paper 1 mock with a leaderboard and a personal percentile.'],
-  ['How long does a paid plan run?', 'Sprint runs for four months, Pro for six months and All-Access for twelve months.'],
+  ['Is RoyalPrep free?', 'All RoyalPrep study content is currently free with a student account.'],
 ]
 const policy = {
   privacy: { title: 'Privacy policy', blocks: [
@@ -112,15 +115,15 @@ const policy = {
   terms: { title: 'Terms of use', blocks: [
     ['Using RoyalPrep', 'Use your own account and keep sign-in codes private. Notes and questions are for personal exam preparation.'],
     ['Study materials', 'RoyalPrep is independent of the Royal Colleges. Use the college’s official information for applications and eligibility.'],
-    ['Study passes', 'Review the term, currency and total before paying. Passes expire at the end of their fixed access period.'],
+    ['Study access', 'All study content is currently free with a student account.'],
   ] },
   refunds: { title: 'Refunds and cancellations', blocks: [
     ['Request a review', 'Contact support@royalprep.in with the order reference for a duplicate payment, failed access or refund request.'],
     ['Cancellation', 'Leaving checkout before completing payment cancels the checkout flow. Paid passes are fixed term.'],
   ] },
   delivery: { title: 'Digital delivery', blocks: [
-    ['Access after payment', 'Your plan appears in Plan and billing after the payment provider confirms the payment.'],
-    ['Having trouble?', 'Refresh Plan and billing. If the payment remains pending, contact support with your order reference.'],
+    ['Previous payments', 'Contact support with your order reference if you have a question about a past payment.'],
+
   ] },
 } as const
 

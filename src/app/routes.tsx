@@ -19,7 +19,6 @@ import { Flashcards } from '../pages/flashcards/index'
 import { ChapterReader } from '../pages/chapter-reader/index'
 import { StudentProfile } from '../pages/student-profile/index'
 import { Pricing } from '../pages/pricing/index'
-import { Billing } from '../pages/pricing/billing'
 import { GrandMock } from '../pages/mocks/grand'
 import { Tutor } from '../pages/tutor'
 import { Refer, StudentSearch } from '../pages/student-tools'
@@ -39,7 +38,7 @@ export const studentRoutes = <>
   <Route path="/" element={<Home/>}/>
   <Route path="/pricing" element={<Pricing/>}/>
   <Route path="/login" element={<StudentLogin/>}/>
-  <Route path="/signup" element={<StudentLogin signup/>}/>
+  <Route path="/signup" element={<StudentLogin/>}/>
   <Route path="/mrcs-part-a" element={<CourseCatalog/>}/>
   <Route path="/mrcs-part-a/:chapter" element={<CourseCatalog/>}/>
   <Route path="/mrcs-part-b" element={<PublicResources page="part-b"/>}/>
@@ -107,7 +106,7 @@ export const studentRoutes = <>
   <Route path="/app/me" element={<Navigate to="/app/profile" replace/>}/>
   <Route path="/app/notifications" element={<RequireSession><Notifications/></RequireSession>}/>
   <Route path="/app/inbox" element={<Navigate to="/app/notifications" replace/>}/>
-  <Route path="/app/billing" element={<RequireSession><Billing/></RequireSession>}/>
+  <Route path="/app/billing" element={<Navigate to="/pricing" replace/>}/>
   <Route path="/tools/flashcards" element={<RequireSession><Flashcards/></RequireSession>}/>
   <Route path="/study/library" element={<Navigate to="/app/chapters" replace/>}/>
   <Route path="/practice" element={<RequireSession><Practice/></RequireSession>}/>

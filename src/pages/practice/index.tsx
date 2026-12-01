@@ -12,6 +12,17 @@ import { studyActivityEvent } from '../../entities/student/goal'
 
 type SavedAnswer = PracticeFeedback & { questionId: string; questionVersion: number; selected: number }
 
+function interleaveChapters(questions: PracticeQuestion[]): PracticeQuestion[] {
+  const chapters = new Map<string, PracticeQuestion[]>()
+  for (const question of questions) {
+    const items = chapters.get(question.chapter) ?? []
+    items.push(question)
+    chapters.set(question.chapter, items)
+  }
+  return [...chapters.values()].flatMap(items => items.map((question, index) => ({ question, index })))
+    .sort((a, b) => a.index - b.index).map(item => item.question)
+}
+
 export function Practice() {
   const [searchParams] = useSearchParams()
   const chapter = searchParams.get('chapter')
@@ -53,7 +64,8 @@ export function Practice() {
       if (request !== loadVersion.current) return
       const prior = Object.fromEntries(answers.map(answer => [answer.questionId, answer]))
       const included = new Set(searchParams.getAll('include'))
-      const visible = custom ? all.filter(item => {
+      const ordered = searchParams.get('mix') === '1' ? interleaveChapters(all) : all
+      const visible = custom ? ordered.filter(item => {
         if (included.size && !included.has(item.chapter)) return false
         const answer = prior[item.id]?.questionVersion === item.version ? prior[item.id] : undefined
         if (filter === 'new') return !answer

@@ -1,15 +1,18 @@
-import { useEffect, useState } from 'react'
+import { ArrowLeft, ArrowRight, BookOpen, ClipboardPenLine, KeyRound, Mail, ShieldCheck } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { ErrorMessage } from '../../shared/ui/error-message/index'
-import { ScreenLayout } from '../../widgets/screen-layout/index'
+import logo from '../../shared/assets/royalprep-logo-256.png'
+import { Icon } from '../../shared/ui/icon'
+import './login.css'
 import { api } from '../../shared/api/index'
 import { randomId } from '../../shared/id'
 
 type OtpRequest = { message: string; expiresInSeconds: number }
-type OtpVerification = { token: string; user: { email: string }; expiresAt: number }
+type OtpVerification = { token: string; user: { email: string }; expiresAt: number; isNewAccount?: boolean }
 type StudentSession = { user: { email: string } }
 
-export function StudentLogin({ signup = false }: { signup?: boolean }) {
+export function StudentLogin() {
   const [email, setEmail] = useState('')
   const [pendingEmail, setPendingEmail] = useState('')
   const [code, setCode] = useState('')
@@ -18,11 +21,12 @@ export function StudentLogin({ signup = false }: { signup?: boolean }) {
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [signedInEmail, setSignedInEmail] = useState<string | null>(null)
+  const codeInput = useRef<HTMLInputElement>(null)
   const navigate = useNavigate()
   const location = useLocation()
   const params = new URLSearchParams(location.search)
   const destination: unknown = location.state?.from ?? params.get('next')
-  const from = typeof destination === 'string' && /^\/(?![\/\\])[^\\]*$/.test(destination) ? destination : signup ? '/app/welcome' : '/app'
+  const next = typeof destination === 'string' && /^\/(?![\/\\])[^\\]*$/.test(destination) ? destination : undefined
 
   useEffect(() => {
     if (!sessionStorage.getItem('rp-student')) return
@@ -31,15 +35,18 @@ export function StudentLogin({ signup = false }: { signup?: boolean }) {
       .catch(e => setError((e as Error).message))
   }, [])
 
-  async function requestCode(event: React.FormEvent) {
-    event.preventDefault()
+  useEffect(() => {
+    if (pendingEmail) codeInput.current?.focus()
+  }, [pendingEmail])
+
+  async function requestCode(address: string) {
     setBusy(true); setError('')
     try {
       const result = await api<OtpRequest>('/auth/otp/request', {
         method: 'POST',
-        body: JSON.stringify({ email }),
+        body: JSON.stringify({ email: address }),
       })
-      setPendingEmail(email.trim().toLowerCase())
+      setPendingEmail(address.trim().toLowerCase())
       setCodeMessage(result.message)
       setExpiresInSeconds(result.expiresInSeconds)
       setCode('')
@@ -59,7 +66,7 @@ export function StudentLogin({ signup = false }: { signup?: boolean }) {
       })
       sessionStorage.setItem('rp-student', result.token)
       sessionStorage.setItem('rp-student-email', result.user.email)
-      navigate(from, { replace: true })
+      navigate(next ?? (result.isNewAccount ? '/app/welcome' : '/app'), { replace: true })
     } catch (e) { setError((e as Error).message) }
     finally { setBusy(false) }
   }
@@ -77,33 +84,57 @@ export function StudentLogin({ signup = false }: { signup?: boolean }) {
     } finally { setBusy(false) }
   }
 
-  return <ScreenLayout navigation={false}>
-    <section className="screen-card narrow">
-      {signedInEmail ? <>
-        <p className="screen-kicker">STUDENT ACCOUNT</p>
-        <h1>Signed in</h1>
-        <p>You are signed in as <strong>{signedInEmail}</strong>.</p>
-        <p><Link className="screen-button" to={from}>Continue to RoyalPrep</Link></p>
-        <ErrorMessage text={error}/><button className="outline-button" type="button" disabled={busy} onClick={signOut}>Sign out</button>
-      </> : <>
-        <p className="screen-kicker">STUDENT ACCOUNT</p>
-        <h1>{pendingEmail ? 'Enter your code' : signup ? 'Start free' : 'Log in to RoyalPrep'}</h1>
-        <p>{pendingEmail ? 'Enter the six-digit code for your email address.' : 'Use your email address to receive a one-time sign-in code.'}</p>
-        {pendingEmail ? <form onSubmit={verifyCode}>
-          <p>Code requested for <strong>{pendingEmail}</strong>.</p>
-          <label>Six-digit code<input required inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} value={code} onChange={event => setCode(event.target.value.replace(/\D/g, '').slice(0, 6))} /></label>
-          {codeMessage && <p className="verification-notice" role="status">{codeMessage} The code expires in {Math.ceil(expiresInSeconds / 60)} minutes.</p>}
-          <ErrorMessage text={error}/>
-          <div className="workspace-actions">
-            <button className="gold-button" disabled={busy || code.length !== 6}>{busy ? 'Verifying…' : 'Verify code'}</button>
-            <button className="outline-button" type="button" disabled={busy} onClick={() => { setPendingEmail(''); setCodeMessage(''); setError('') }}>Use a different email</button>
-          </div>
-        </form> : <form onSubmit={requestCode}>
-          <label>Email address<input required type="email" autoComplete="email" maxLength={254} value={email} onChange={event => setEmail(event.target.value)} /></label>
-          <ErrorMessage text={error}/>
-          <button className="gold-button" disabled={busy}>{busy ? 'Requesting code…' : 'Request code'}</button>
-        </form>}
-      </>}
-    </section>
-  </ScreenLayout>
+  return <div className="student-login">
+    <header className="login-header">
+      <Link className="login-brand" to="/" aria-label="RoyalPrep home"><img src={logo} alt=""/><span>Royal<span>Prep</span></span></Link>
+      <Link className="login-back" to="/"><Icon icon={ArrowLeft}/> Back to home</Link>
+    </header>
+    <main className="login-main">
+      <div className="login-panel">
+        <div className="login-intro">
+          <p className="login-eyebrow">MRCS PART A</p>
+          <h2>Prepare for<br/>MRCS Part A.</h2>
+          <p>Chapter notes, practice questions and timed mocks, all free with your RoyalPrep account.</p>
+          <ul>
+            <li><Icon icon={BookOpen}/> Read the syllabus by chapter</li>
+            <li><Icon icon={ClipboardPenLine}/> Practise and track your progress</li>
+          </ul>
+        </div>
+        <section className="login-form-panel" aria-labelledby="login-title">
+          <span className="login-step-icon"><Icon icon={signedInEmail ? ShieldCheck : pendingEmail ? KeyRound : Mail} size={23}/></span>
+          {signedInEmail ? <>
+            <h1 id="login-title">You’re signed in</h1>
+            <p>Continue as <strong>{signedInEmail}</strong>.</p>
+            <ErrorMessage text={error}/>
+            <Link className="login-primary" to={next ?? '/app'}>Continue to RoyalPrep <Icon icon={ArrowRight}/></Link>
+            <button className="login-text-action" type="button" disabled={busy} onClick={() => void signOut()}>Sign out</button>
+          </> : pendingEmail ? <>
+            <h1 id="login-title">Enter your code</h1>
+            <p>Enter the six-digit code for <strong>{pendingEmail}</strong>.</p>
+            <form onSubmit={verifyCode}>
+              <label htmlFor="login-code">Six-digit code</label>
+              <input id="login-code" ref={codeInput} className="login-code" required inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} placeholder="000000" value={code} onChange={event => setCode(event.target.value.replace(/\D/g, '').slice(0, 6))}/>
+              {codeMessage && <p className="login-notice" role="status">{codeMessage} The code expires in {Math.ceil(expiresInSeconds / 60)} minutes.</p>}
+              <ErrorMessage text={error}/>
+              <button className="login-primary" disabled={busy || code.length !== 6}>{busy ? 'Please wait…' : 'Verify code'} <Icon icon={ArrowRight}/></button>
+              <div className="login-code-actions">
+                <button className="login-text-action" type="button" disabled={busy} onClick={() => { setPendingEmail(''); setCodeMessage(''); setError('') }}>Use a different email</button>
+                <button className="login-text-action" type="button" disabled={busy} onClick={() => void requestCode(pendingEmail)}>Send a new code</button>
+              </div>
+            </form>
+          </> : <>
+            <h1 id="login-title">Continue with email</h1>
+            <p>Use a one-time code to sign in or create your free account.</p>
+            <form onSubmit={event => { event.preventDefault(); void requestCode(email) }}>
+              <label htmlFor="login-email">Email address</label>
+              <input id="login-email" required type="email" autoComplete="email" maxLength={254} placeholder="you@example.com" value={email} onChange={event => setEmail(event.target.value)}/>
+              <ErrorMessage text={error}/>
+              <button className="login-primary" disabled={busy}>{busy ? 'Sending code…' : 'Send sign-in code'} <Icon icon={ArrowRight}/></button>
+            </form>
+          </>}
+        </section>
+      </div>
+    </main>
+    <footer className="login-footer"><Link to="/privacy">Privacy</Link><Link to="/contact">Contact support</Link></footer>
+  </div>
 }

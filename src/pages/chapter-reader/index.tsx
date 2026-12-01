@@ -1,14 +1,15 @@
-import { ArrowLeft } from 'lucide-react'
+import { ArrowLeft, BookOpen, ClipboardPenLine, List, ListTree, Lock, MessageCircle, RotateCcw } from 'lucide-react'
 import { Icon } from '../../shared/ui/icon'
 import { SnackbarMessage } from '../../shared/ui/snackbar'
 import { LoadingState } from '../../shared/ui/loading-state'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { ErrorMessage } from '../../shared/ui/error-message/index'
 import { ScreenLayout } from '../../widgets/screen-layout/index'
-import type { ChapterProgress, StudentChapter } from '../../entities/chapter'
-import { api } from '../../shared/api/index'
+import type { ChapterProgress, ChapterSummary, StudentChapter } from '../../entities/chapter'
+import { ApiError, api } from '../../shared/api/index'
 import { SandboxedDocument } from '../../shared/ui/sandboxed-document'
+import { chapterHeadingText, withChapterHeadingIcons } from '../../entities/chapter/note-icons'
 import '../../shared/styles/library.css'
 
 export function ChapterReader({ byCode = false }: { byCode?: boolean }) {
@@ -16,6 +17,7 @@ export function ChapterReader({ byCode = false }: { byCode?: boolean }) {
   const [chapterId, setChapterId] = useState<string>()
   const id = byCode ? chapterId : params.id
   const [chapter, setChapter] = useState<StudentChapter>()
+  const [locked, setLocked] = useState<ChapterSummary>()
   const [error, setError] = useState('')
   const [message, setMessage] = useState('')
   const [loading, setLoading] = useState(true)
@@ -33,14 +35,26 @@ export function ChapterReader({ byCode = false }: { byCode?: boolean }) {
   }, [byCode, params.code])
   const load = useCallback(async (signal?: AbortSignal) => {
     if (!id) return
-    setLoading(true); setError('')
+    setLoading(true); setError(''); setLocked(undefined)
     try { setChapter(await api<StudentChapter>('/student/chapters/' + encodeURIComponent(id), { signal }, false, true)) }
-    catch (e) { if (!signal?.aborted) setError(e instanceof Error ? e.message : 'Unable to load this chapter.') }
+    catch (e) {
+      if (signal?.aborted) return
+      try {
+        if (e instanceof ApiError && e.status === 402) {
+          const summaries = await api<ChapterSummary[]>('/student/chapters', { signal }, false, true)
+          const summary = summaries.find(item => item.id === id)
+          if (summary && !signal?.aborted) { setLocked(summary); return }
+        }
+        throw e
+      } catch (error) {
+        if (!signal?.aborted) setError(error instanceof Error ? error.message : 'Unable to load this chapter.')
+      }
+    }
     finally { if (!signal?.aborted) setLoading(false) }
   }, [id])
   useEffect(() => {
     const controller = new AbortController()
-    setChapter(undefined); setMessage('')
+    setChapter(undefined); setLocked(undefined); setMessage('')
     void load(controller.signal)
     return () => controller.abort()
   }, [load])
@@ -56,26 +70,47 @@ export function ChapterReader({ byCode = false }: { byCode?: boolean }) {
     } catch (e) { setError(e instanceof Error ? e.message : 'Unable to save reading position.') }
     finally { setBusy(false) }
   }
+  const sourceHtml = chapter?.content.documentHtml
+  const noteHtml = useMemo(() => sourceHtml ? withChapterHeadingIcons(sourceHtml) : undefined, [sourceHtml])
   const savedSection = chapter?.content.sections.find(section => section.id === chapter.progress?.sectionId)
   return <ScreenLayout>
     <p><Link to="/app/chapters"><Icon icon={ArrowLeft}/> Chapters</Link></p>
     <ErrorMessage text={error}/>{error && <button className="outline-button" onClick={() => void load()} disabled={loading || busy}>Reload chapter</button>}
     <SnackbarMessage message={message}/>
-    {loading ? <LoadingState label="Loading chapter..."/> : chapter && <>
-      <p className="screen-kicker">CHAPTER NOTES</p><h1>{chapter.content.title}</h1>
-      {chapter.content.documentHtml ? <>
-        {chapter.progress && <p>This chapter is marked as last read{chapter.progress.revision !== chapter.revision && ' (chapter updated since your last visit)'}.</p>}
-        <SandboxedDocument title={`${chapter.content.title} chapter notes`} documentHtml={chapter.content.documentHtml}/>
-        <p><button className="outline-button" disabled={busy} onClick={() => void save(chapter.content.sections[0].id)}>Mark chapter as last read</button></p>
-      </> : <>
-      {chapter.progress && (savedSection ? <p>Last read: <a href={'#section-' + savedSection.id}>{savedSection.title}</a>{chapter.progress.revision !== chapter.revision && ' (chapter updated since your last visit)'}</p> : <p>Your saved section is no longer available in this revision.</p>)}
-      <nav aria-label="Chapter sections"><ul>{chapter.content.sections.map(section => <li key={section.id}><a href={'#section-' + section.id}>{section.title}</a></li>)}</ul></nav>
-      <div className="chapter-sections">{chapter.content.sections.map(section => <section id={'section-' + section.id} className="screen-card" key={section.id}>
-        <h2>{section.title}</h2><p className="chapter-section-text">{section.body}</p>
-        <button className="outline-button" disabled={busy} onClick={() => void save(section.id)}>Mark last read</button>
-      </section>)}</div>
+    {loading ? <LoadingState label="Loading chapter…"/> : locked ? <>
+      <header className="chapter-reader-header"><h1>{locked.title}</h1></header>
+      <section className="screen-card tile-learn">
+        <h2><Icon icon={Lock}/> Chapter notes unavailable</h2>
+        {!!locked.sectionTitles?.length && <><h3>Sections in this chapter</h3><ol>{locked.sectionTitles.map((title, index) => <li key={index}><Icon icon={ListTree}/> {chapterHeadingText(title).trim()}</li>)}</ol></>}
+        <Link className="outline-button" to="/app/chapters">Back to chapters</Link>
+      </section>
+    </> : chapter && <>
+      <header className="chapter-reader-header">
+        <h1><Icon icon={BookOpen}/> {chapter.content.title}</h1>
+        <div className="workspace-actions">
+          {chapter.content.practiceChapter && <Link className="screen-button" to={'/practice?chapter=' + encodeURIComponent(chapter.content.practiceChapter)}><Icon icon={ClipboardPenLine}/> Practise this chapter</Link>}
+          {chapter.content.catalog?.revisePack && <Link className="outline-button" to={'/app/revise/' + encodeURIComponent(chapter.content.catalog.code)}><Icon icon={RotateCcw}/> Revision pack</Link>}
+          <Link className="outline-button" to="/app/tutor"><Icon icon={MessageCircle}/> Ask the tutor</Link>
+        </div>
+      </header>
+      {noteHtml ? <section className="screen-card">
+        <div className="workspace-row">
+          <h2><Icon icon={BookOpen}/> Chapter notes</h2>
+          <button className="outline-button" disabled={busy} onClick={() => void save(chapter.content.sections[0].id)}>Mark as last read</button>
+        </div>
+        {chapter.progress && <p>{chapter.progress.revision === chapter.revision ? 'Reading started' : 'Notes updated since your last visit'}</p>}
+        <SandboxedDocument title={`${chapter.content.title} chapter notes`} documentHtml={noteHtml}/>
+      </section> : <>
+        {chapter.progress && (savedSection ? <p>Last read · <a href={'#section-' + savedSection.id}>{savedSection.title}</a>{chapter.progress.revision !== chapter.revision && ' (chapter updated since your last visit)'}</p> : <p>Your saved section is no longer available in this revision.</p>)}
+        <nav className="screen-card chapter-reader-nav" aria-label="Chapter sections">
+          <h2><Icon icon={List}/> Contents</h2>
+          <ol>{chapter.content.sections.map(section => <li key={section.id}><a href={'#section-' + section.id}>{chapterHeadingText(section.title).trim()}</a></li>)}</ol>
+        </nav>
+        <div className="chapter-sections">{chapter.content.sections.map(section => <section id={'section-' + section.id} className="screen-card" key={section.id}>
+          <h2><Icon icon={ListTree}/> {chapterHeadingText(section.title).trim()}</h2><p className="chapter-section-text">{section.body}</p>
+          <button className="outline-button" disabled={busy} onClick={() => void save(section.id)}>Mark as last read</button>
+        </section>)}</div>
       </>}
-      {chapter.content.practiceChapter && <p><Link className="screen-button" to={'/practice?chapter=' + encodeURIComponent(chapter.content.practiceChapter)}>Practice this chapter</Link></p>}
     </>}
   </ScreenLayout>
 }

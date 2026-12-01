@@ -76,7 +76,7 @@ export function Mocks() {
         return <article className="screen-card" key={mock.id}>
           <h3>{mock.title}</h3><p>{mock.count} questions · {mock.count} minutes{mock.ranked && ' · Ranked'}</p>
           <div className="workspace-actions">
-            {locked ? <Link className="outline-button" to="/app/billing"><Icon icon={LockKeyhole}/> Upgrade to unlock</Link> :
+            {locked ? <span><Icon icon={LockKeyhole}/> Currently unavailable</span> :
               <button type="button" className="screen-button" disabled={Boolean(starting) || mock.available < mock.count} onClick={() => void start(mock)}>
                 {starting === mock.id ? 'Preparing…' : mock.available < mock.count ? 'Awaiting question bank' : 'Start mock'}
               </button>}

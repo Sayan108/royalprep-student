@@ -29,7 +29,7 @@ export function FreeQuestion() {
   }
   const practice = '/practice?' + new URLSearchParams({ chapter: question.chapter, question: question.id })
   return <section className="public-question">
-    <h2>Today’s free question</h2>
+    <h2>Try a practice question</h2>
     <form className="screen-card workspace-section" onSubmit={check}>
       <fieldset disabled={busy || Boolean(result)}><legend>{question.stem}</legend>
         {question.options.map((option, index) => <label className={`practice-option${selected === index ? ' chosen' : ''}${result?.correct === index ? ' correct' : ''}`} key={index}>

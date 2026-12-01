@@ -1,7 +1,8 @@
-import { ArrowLeft, Bone, Brain, CircleX, GraduationCap, Target, Timer } from 'lucide-react'
+import { ArrowLeft, Bone, CircleX, GraduationCap, Play, Puzzle, Target, Timer } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import type { Attempt } from '../../entities/attempt'
+import { chapterIcon, paperIcon } from '../../entities/chapter/icons'
 import { groupChapters, type ChapterPlacement } from '../../entities/chapter/syllabus'
 import { api } from '../../shared/api'
 import { randomId } from '../../shared/id'
@@ -40,7 +41,10 @@ export function CreateMock() {
     const controller = new AbortController()
     api<Inventory>('/student/mock-inventory', { signal: controller.signal }, false, true).then(data => {
       setInventory(data)
-      if (quick) setSelected([...data.chapters].sort((a, b) => accuracy(a) - accuracy(b)).slice(0, 5).map(chapter => chapter.name))
+      if (quick) {
+        setSelected([...data.chapters].sort((a, b) => accuracy(a) - accuracy(b)).slice(0, 5).map(chapter => chapter.name))
+        setPreset(10); setCustom(''); setMode('tutor'); setFilter('all'); setRequestId(randomId()); setError('')
+      }
       else if (preselected) setSelected(data.chapters.filter(chapter => chapter.name === preselected || chapter.code === preselected).map(chapter => chapter.name))
     }).catch((failure: Error) => { if (!controller.signal.aborted) setLoadError(failure.message) })
     return () => controller.abort()
@@ -77,7 +81,7 @@ export function CreateMock() {
   return <ScreenLayout>
     <div className="workspace-heading">
       <p><Link to="/app/mocks"><Icon icon={ArrowLeft}/> All mocks</Link></p>
-      <h1>Create a custom mock</h1><p>Mix chapters from Paper 1 and Paper 2 and choose how you want to practise.</p>
+      <h1><Icon icon={Puzzle}/> Create a custom mock</h1><p>Target your weak spots. Mix any chapters from Paper 1 and Paper 2.</p>
     </div>
     <ErrorMessage text={loadError}/>
     {loadError && <button className="outline-button" type="button" onClick={() => { setLoadError(''); setRetry(value => value + 1) }}>Try again</button>}
@@ -85,21 +89,21 @@ export function CreateMock() {
     {inventory && <form className="mock-builder-layout" onSubmit={start}>
       <div className="mock-builder-main">
         <section className="screen-card">
-          <div className="workspace-row"><h2>1. Chapters</h2><strong>{selected.length} selected</strong></div>
+          <div className="workspace-row"><h2>1. Chapters</h2><span className="mock-selected-count">{selected.length} selected</span></div>
           <div className="workspace-actions" role="group" aria-label="Quick select chapters">
-            <button type="button" className="outline-button" disabled={busy} onClick={() => select(chapters.filter(chapter => chapter.paper === 1))}><Icon icon={Brain}/> All Paper 1</button>
-            <button type="button" className="outline-button" disabled={busy} onClick={() => select(chapters.filter(chapter => chapter.paper === 2))}>All Paper 2</button>
+            <button type="button" className="outline-button" disabled={busy} onClick={() => select(chapters.filter(chapter => chapter.paper === 1))}><Icon icon={paperIcon(1)}/> All Paper 1</button>
+            <button type="button" className="outline-button" disabled={busy} onClick={() => select(chapters.filter(chapter => chapter.paper === 2))}><Icon icon={paperIcon(2)}/> All Paper 2</button>
             <button type="button" className="outline-button" disabled={busy} onClick={() => select(chapters.filter(chapter => chapter.group === 'anatomy'))}><Icon icon={Bone}/> All Anatomy</button>
             <button type="button" className="outline-button" disabled={busy || !weakest.length} onClick={() => select(weakest)}><Icon icon={Target}/> My 5 weakest</button>
             <button type="button" className="outline-button" disabled={busy || !selected.length} onClick={() => select([])}><Icon icon={CircleX}/> Clear all</button>
           </div>
-          {!chapters.length && <p>No published questions are available for your plan yet.</p>}
+          {!chapters.length && <p>No published questions are available yet.</p>}
           {paperGroups.map(paper => {
             const items = paper.groups.flatMap(group => group.chapters)
             return <section className="mock-builder-paper" key={paper.paper}>
-              <div className="workspace-row"><h3>{paper.label}</h3><button type="button" className="outline-button" disabled={busy} onClick={() => toggle(items)}>{items.every(chapter => selected.includes(chapter.name)) ? 'Clear paper' : 'Select paper'}</button></div>
+              <div className="workspace-row"><h3><Icon icon={paperIcon(paper.paper)}/> {paper.label}</h3><button type="button" className="mock-builder-text-action" aria-label={`${items.every(chapter => selected.includes(chapter.name)) ? 'Clear' : 'Select all'} in ${paper.label}`} disabled={busy} onClick={() => toggle(items)}>{items.every(chapter => selected.includes(chapter.name)) ? 'Clear' : 'Select all'}</button></div>
               {paper.groups.map(group => <div className="mock-builder-subject" key={group.id}>
-                <div className="workspace-row"><h4>{group.label}</h4><button type="button" className="outline-button" disabled={busy} onClick={() => toggle(group.chapters)}>{group.chapters.every(chapter => selected.includes(chapter.name)) ? 'Clear group' : 'Select group'}</button></div>
+                <div className="workspace-row"><h4><Icon icon={chapterIcon(group.id)}/> {group.label}</h4><button type="button" className="mock-builder-text-action" aria-label={`${group.chapters.every(chapter => selected.includes(chapter.name)) ? 'Clear' : 'Select all'} in ${group.label}`} disabled={busy} onClick={() => toggle(group.chapters)}>{group.chapters.every(chapter => selected.includes(chapter.name)) ? 'Clear' : 'All'}</button></div>
                 <div className="mock-chapter-grid">{group.chapters.map(chapter => <label className="mock-chapter-option" key={chapter.name}>
                   <input type="checkbox" checked={selected.includes(chapter.name)} disabled={busy} onChange={() => toggle([chapter])}/>
                   <span>{chapter.name}</span><small>{chapter.all} Qs</small>
@@ -118,14 +122,15 @@ export function CreateMock() {
           <h2>3. How many</h2>
           <div className="workspace-actions" role="group" aria-label="Question count">{presets.map(value =>
             <button type="button" className="outline-button" key={value} disabled={busy} aria-pressed={!custom && preset === value} onClick={() => { setPreset(value); setCustom(''); revise() }}>{value}</button>
-          )}</div>
-          <label className="mock-custom-count">Custom number of questions<input type="number" min="1" max="180" disabled={busy} value={custom} onChange={event => { setCustom(event.target.value); revise() }} placeholder="Up to 180"/></label>
+          )}
+            <label className="mock-custom-count">Custom <input aria-label="Custom number of questions" type="number" min="1" max="180" disabled={busy} value={custom} onChange={event => { setCustom(event.target.value); revise() }} placeholder="Max 180"/></label>
+          </div>
         </section>
         <section className="screen-card">
           <h2>4. Mode</h2>
           <div className="workspace-grid workspace-grid-two" role="group" aria-label="Mock mode">
-            <button type="button" className="mock-mode" disabled={busy} aria-pressed={mode === 'tutor'} onClick={() => { setMode('tutor'); revise() }}><strong><Icon icon={GraduationCap}/> Tutor mode</strong><span>See explanations after each answer. No timer.</span></button>
-            <button type="button" className="mock-mode" disabled={busy} aria-pressed={mode === 'exam'} onClick={() => { setMode('exam'); revise() }}><strong><Icon icon={Timer}/> Exam mode</strong><span>One minute per question. Review answers after submitting.</span></button>
+            <button type="button" className="mock-mode" disabled={busy} aria-pressed={mode === 'tutor'} onClick={() => { setMode('tutor'); revise() }}><strong><Icon icon={GraduationCap}/> Tutor mode</strong><span>See the answer, explanation and chapter notes link after each question. No timer.</span></button>
+            <button type="button" className="mock-mode" disabled={busy} aria-pressed={mode === 'exam'} onClick={() => { setMode('exam'); revise() }}><strong><Icon icon={Timer}/> Exam mode</strong><span>60 seconds per question. See answers after you submit the whole mock.</span></button>
           </div>
         </section>
       </div>
@@ -139,10 +144,11 @@ export function CreateMock() {
           <div><dt>Mode</dt><dd>{mode === 'exam' ? 'Exam' : 'Tutor'}</dd></div>
           <div><dt>Time</dt><dd>{mode === 'exam' ? count + ' min' : 'No timer'}</dd></div>
         </dl>
-        {!selected.length ? <p>Pick at least one chapter.</p> : !canStart && <p>Choose between 1 and {Math.min(180, pool)} available questions, or change the selection.</p>}
-        {inventory.limited && <p>Your plan uses the free share of the question bank.</p>}
+        <p>{!selected.length ? 'Pick at least one chapter.' : !pool ? 'No questions match this filter in the selected chapters.' : !canStart
+          ? `Choose between 1 and ${Math.min(180, pool)} questions, or change the selection.`
+          : `${pool.toLocaleString('en-IN')} questions available in the selected chapters.`}</p>
         <ErrorMessage text={error}/>
-        <button className="gold-button" disabled={busy || !canStart}>{busy ? 'Preparing…' : 'Start mock'}</button>
+        <button className="gold-button" disabled={busy || !canStart}><Icon icon={Play}/> {busy ? 'Preparing…' : 'Start mock'}</button>
       </aside>
     </form>}
   </ScreenLayout>

@@ -1,27 +1,27 @@
-import { ArrowRight, BookOpen, Brain, ClipboardPenLine } from 'lucide-react'
-import { Icon } from '../../shared/ui/icon'
+import { Activity, ArrowRight, BookOpen, Brain, ClipboardPenLine, CircleCheck, ListChecks } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { Icon } from '../../shared/ui/icon'
 import { ErrorMessage } from '../../shared/ui/error-message'
 import { ScreenLayout } from '../../widgets/screen-layout'
-import { CustomMockCard, DailyMockCard, GrandMockCard } from '../../widgets/mock-cards'
+import { CustomMockCard, DailyMockCard } from '../../widgets/mock-cards'
 import { chapterNotesEnabled } from '../../shared/config'
+import { dateLabel } from '../../shared/config/exams'
 import type { StoredStudyPlan } from '../../entities/study-plan'
 import type { ChapterSummary } from '../../entities/chapter'
-import { loadPerformance } from '../../entities/attempt/performance'
+import { loadPerformance, percentage } from '../../entities/attempt/performance'
 import { api } from '../../shared/api'
 import { studentProfile, type StudentProfileData } from '../../entities/student'
-import { loadStudyGoal, type StudyGoal } from '../../entities/student/goal'
+import { DashboardProgress } from './progress'
+import './dashboard.css'
 
 export function Dashboard() {
-  const [stored, setStored] = useState<StoredStudyPlan>()
   const [stats, setStats] = useState<Awaited<ReturnType<typeof loadPerformance>>>()
-  const [dueCards, setDueCards] = useState<number>()
   const [mistakes, setMistakes] = useState<number>()
   const [recentChapter, setRecentChapter] = useState<ChapterSummary>()
   const [errors, setErrors] = useState<string[]>([])
   const [profile, setProfile] = useState<StudentProfileData>()
-  const [goal, setGoal] = useState<StudyGoal>()
+  const [studyPlan, setStudyPlan] = useState<StoredStudyPlan>()
 
   useEffect(() => {
     const controller = new AbortController()
@@ -29,77 +29,70 @@ export function Dashboard() {
     function unavailable(label: string) {
       if (!controller.signal.aborted) setErrors(current => [...current, label])
     }
-    api<StoredStudyPlan>('/student/study-plan', options, false, true)
-      .then(setStored).catch(() => unavailable('study plan'))
+    api<StoredStudyPlan>('/student/study-plan', options, false, true).then(setStudyPlan).catch(() => unavailable('study plan'))
     studentProfile(options.signal).then(setProfile).catch(() => unavailable('profile'))
-    loadStudyGoal(options.signal).then(setGoal).catch(() => unavailable('daily goal'))
     loadPerformance(options.signal).then(setStats).catch(() => unavailable('performance'))
-    api<{ cards: { dueAt: number }[]; serverTime: number }>('/student/flashcards', options, false, true)
-      .then(result => setDueCards(result.cards.filter(card => card.dueAt <= result.serverTime).length))
-      .catch(() => unavailable('flashcards'))
     api<{ questionId: string }[]>('/student/mistakes', options, false, true)
       .then(items => setMistakes(items.length)).catch(() => unavailable('mistakes'))
     if (chapterNotesEnabled) {
       api<ChapterSummary[]>('/student/chapters', options, false, true)
-        .then(chapters => setRecentChapter(chapters.filter(chapter => chapter.lastReadAt)
+        .then(chapters => setRecentChapter(chapters.filter(chapter => chapter.lastReadAt && chapter.canRead !== false)
           .sort((a, b) => (b.lastReadAt ?? '').localeCompare(a.lastReadAt ?? ''))[0]))
         .catch(() => unavailable('reading progress'))
     }
     return () => controller.abort()
   }, [])
 
-  const plan = stored?.plan
-  const next = plan?.tasks.filter(task => !task.done).sort((a, b) => a.dueDate.localeCompare(b.dueDate)).slice(0, 3) ?? []
-  const latest = stats?.completed[0]
-  const targetDate = plan?.targetDate ?? profile?.examDate
-  const date = targetDate ? new Date(targetDate + 'T00:00:00Z') : undefined
-  const dateLabel = date && new Intl.DateTimeFormat('en-GB', { dateStyle: 'long', timeZone: 'UTC' }).format(date)
+  const target = studyPlan?.plan?.targetDate ?? profile?.examDate
+  const today = new Date()
+  const calendarToday = Date.UTC(today.getFullYear(), today.getMonth(), today.getDate())
+  const days = target ? Math.max(0, Math.round((Date.parse(target) - calendarToday) / 86_400_000)) : undefined
+  const latest = stats?.activeMock ?? stats?.completed[0]
   const metrics = [
-    { label: 'Questions studied', value: stats?.questions.toLocaleString(), tone: 'practice', to: '/app/results' },
-    { label: 'Overall accuracy', value: stats && `${stats.accuracy}%`, tone: 'retain', to: '/app/results' },
-    { label: 'My Mistakes', value: mistakes, tone: 'learn', to: '/app/mistakes' },
-    { label: 'Personal cards due', value: dueCards, tone: 'plan', to: '/app/flashcards' },
+    { label: 'Questions done', value: stats?.questions.toLocaleString(), tone: 'practice', to: '/app/results', icon: ListChecks },
+    { label: 'Average score', value: stats && `${stats.accuracy}%`, tone: 'retain', to: '/app/results', icon: Activity },
+    { label: 'My Mistakes', value: mistakes, tone: 'learn', to: '/app/mistakes', icon: Brain },
+    { label: 'Study access', value: 'Free', tone: 'plan', to: '/pricing', icon: CircleCheck },
   ]
 
   return <ScreenLayout>
-    <div className="workspace-heading">
-      <h1>Dashboard</h1>
-      <p>{profile?.name ? `Hello, ${profile.name}. ` : ''}{dateLabel ? <>Your exam target is <strong>{dateLabel}</strong>.</> : 'Build your MRCS Part A study routine.'}</p>
+    <div className="student-dashboard">
+      <header className="dashboard-heading">
+        <h1>{profile?.name ? `Hello, ${profile.name}` : 'Dashboard'}</h1>
+        <p>{target ? <>Exam target <strong>{dateLabel(target)}</strong> · <strong>{days} {days === 1 ? 'day' : 'days'} to go</strong></>
+          : <Link to="/tools/planner">Set your exam date <Icon icon={ArrowRight}/></Link>}</p>
+      </header>
+      {errors.length > 0 && <ErrorMessage text={`Some information could not be loaded (${errors.join(', ')}).`}/>}
+      <section className="dashboard-metrics" aria-label="Study progress">
+        {metrics.map(metric => <Link className={`screen-card workspace-tile tile-${metric.tone}`} key={metric.label} to={metric.to}>
+          <Icon icon={metric.icon} size={20}/>
+          <span><small>{metric.label}</small><strong className="workspace-value">{metric.value ?? '—'}</strong></span>
+        </Link>)}
+      </section>
+      <section className="dashboard-mocks mock-cards-row" aria-label="Mock exams">
+        <DailyMockCard/><CustomMockCard/>
+      </section>
+      <section className="dashboard-tasks" aria-labelledby="dashboard-tasks-title">
+        <h2 id="dashboard-tasks-title">Today’s tasks</h2>
+        <div className="dashboard-task-list">
+          {chapterNotesEnabled && <Link className="screen-card workspace-tile tile-learn" to={recentChapter ? '/app/chapters/' + recentChapter.id : '/app/chapters'}>
+            <Icon icon={BookOpen} size={20}/><span><strong>Read</strong><small>{recentChapter?.title ?? 'Choose a chapter to read'}</small></span><Icon icon={ArrowRight}/>
+          </Link>}
+          <Link className="screen-card workspace-tile tile-practice" to="/practice?count=20&mix=1">
+            <Icon icon={ClipboardPenLine} size={20}/><span><strong>Practise 20 questions</strong><small>Start a mixed practice set</small></span><Icon icon={ArrowRight}/>
+          </Link>
+          <Link className="screen-card workspace-tile tile-retain" to="/app/mistakes">
+            <Icon icon={Brain} size={20}/><span><strong>Retest your mistakes</strong><small>{mistakes === undefined ? 'Review questions you missed' : `${mistakes} waiting`}</small></span><Icon icon={ArrowRight}/>
+          </Link>
+        </div>
+      </section>
+      {stats && <DashboardProgress stats={stats}/>}
+      {latest && <Link className="screen-card workspace-tile dashboard-activity" to={`/app/attempts/${latest.id}${latest.status === 'submitted' ? '/review' : ''}`}>
+          <Icon icon={Activity} size={20}/>
+          <span><strong>{latest.status === 'active' ? 'Continue your mock' : 'Latest result'}</strong>
+            <small>{latest.title ?? 'Mock exam'} · {latest.status === 'active' ? 'In progress' : `${percentage(latest.score ?? 0, latest.count)}%`}</small>
+          </span><Icon icon={ArrowRight}/>
+        </Link>}
     </div>
-    {errors.length > 0 && <ErrorMessage text={`Some information could not be loaded (${errors.join(', ')}).`}/>}
-    {stored && !plan && <div className="workspace-banner">
-      <div><strong>Set your exam target</strong><p>Build a study plan around your exam date and weekly availability.</p></div>
-      <Link className="outline-button" to="/tools/planner">Set up my plan</Link>
-    </div>}
-    <section className="workspace-section workspace-grid workspace-metrics" aria-label="Study progress">
-      {metrics.map(metric => <Link className={`screen-card workspace-tile workspace-metric tile-${metric.tone}`} key={metric.label} to={metric.to}>
-        <p>{metric.label}</p><strong className="workspace-value">{metric.value ?? '—'}</strong>
-      </Link>)}
-    </section>
-    <section className="workspace-section" aria-label="Mock exams">
-      <div className="workspace-row"><h2>Mock exams</h2><Link to="/app/mocks">All mocks <Icon icon={ArrowRight}/></Link></div>
-      <div className="mock-cards-row"><DailyMockCard/><CustomMockCard/></div>
-      <div className="workspace-grid workspace-grid-two workspace-section">
-        <GrandMockCard/>
-        {goal && <div className="screen-card tile-learn"><h2>Daily study goal</h2><p>{goal.done}/{goal.target} questions · {goal.streak} day streak</p><progress className="workspace-progress" aria-label="Questions completed today" value={Math.min(goal.done, goal.target)} max={goal.target}/></div>}
-      </div>
-    </section>
-    <section className="workspace-section">
-      <h2>Today’s study</h2>
-      <div className="workspace-grid workspace-grid-three">
-        {chapterNotesEnabled && <Link className="screen-card workspace-tile tile-learn" to={recentChapter ? '/app/chapters/' + recentChapter.id : '/app/chapters'}><strong><Icon icon={BookOpen}/> {recentChapter ? 'Continue reading' : 'Read a chapter'}</strong><p>{recentChapter?.title ?? 'Browse the chapter library'}</p></Link>}
-        <Link className="screen-card workspace-tile tile-practice" to="/app/practice"><strong><Icon icon={ClipboardPenLine}/> Practise questions</strong><p>Choose a chapter or start mixed practice</p></Link>
-        <Link className="screen-card workspace-tile tile-retain" to="/app/mistakes"><strong><Icon icon={Brain}/> Retest your mistakes</strong><p>{mistakes === undefined ? 'Review questions you missed' : `${mistakes} to review`}</p></Link>
-      </div>
-    </section>
-    {plan && <section className="screen-card workspace-section">
-      <div className="workspace-row"><h2>Upcoming study tasks</h2><Link to="/tools/planner">Open my plan <Icon icon={ArrowRight}/></Link></div>
-      <p>{plan.tasks.filter(task => task.done).length} of {plan.tasks.length} tasks completed.</p>
-      {next.length > 0 && <ul>{next.map(task => <li key={task.id}>{task.title} · <time dateTime={task.dueDate}>{task.dueDate}</time></li>)}</ul>}
-    </section>}
-    {(stats?.activeMock || latest) && <section className="screen-card workspace-section workspace-row">
-      {stats?.activeMock && <Link className="gold-button" to={`/app/attempts/${stats.activeMock.id}`}>Resume mock</Link>}
-      {latest && <Link className="outline-button" to={`/app/attempts/${latest.id}/review`}>Review latest result · {latest.score}/{latest.count}</Link>}
-    </section>}
   </ScreenLayout>
 }

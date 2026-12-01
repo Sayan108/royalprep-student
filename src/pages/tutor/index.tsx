@@ -45,7 +45,7 @@ export function Tutor() {
       <small>For exam revision. Leave patient details out of your question.</small>
     </form>
     <ErrorMessage text={error}/>
-    {quota?.remaining === 0 && <p><Link to="/app/billing">See plans with a higher daily allowance</Link></p>}
+    {quota?.remaining === 0 && <p>Your daily allowance resets tomorrow.</p>}
     <div aria-live="polite">
       {history.map(({ question, reply }, index) => <article className="screen-card workspace-section" key={index}>
         <h2>{question}</h2>
