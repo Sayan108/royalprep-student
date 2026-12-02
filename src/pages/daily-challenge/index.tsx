@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useSearchParams } from 'react-router-dom'
 import { api } from '../../shared/api'
 import { ErrorMessage } from '../../shared/ui/error-message'
+import { RichText } from '../../shared/ui/rich-text'
 import { LoadingState } from '../../shared/ui/loading-state'
 import { ScreenLayout } from '../../widgets/screen-layout'
 import { DailyMockCard } from '../../widgets/mock-cards'
@@ -159,7 +160,7 @@ export function DailyChallenge({ mock = false }: { mock?: boolean }) {
             <input type="radio" name={question.id} checked={(replaying ? reviewAnswers : answers)[question.id] === choice} onChange={() => replaying ? setReviewAnswers(current => ({ ...current, [question.id]: choice })) : choose(question.id, choice)}/>
             <span className="option-letter">{String.fromCharCode(65 + choice)}</span><span>{option}</span>
           </label>)}
-          {result && question.explanation && (!replaying || reviewAnswers[question.id] !== undefined) && <p className="explanation">{question.explanation}</p>}
+          {result && question.explanation && (!replaying || reviewAnswers[question.id] !== undefined) && <p className="explanation"><RichText text={question.explanation}/></p>}
         </fieldset>)}
         {!result && <button className="gold-button" disabled={busy || secondsLeft === 0 || Object.keys(answers).length !== challenge.questions.length}>{busy ? 'Submitting…' : 'Submit challenge'}</button>}
       </form>

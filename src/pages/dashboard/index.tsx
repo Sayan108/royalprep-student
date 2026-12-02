@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom'
 import { Icon } from '../../shared/ui/icon'
 import { ErrorMessage } from '../../shared/ui/error-message'
 import { ScreenLayout } from '../../widgets/screen-layout'
-import { CustomMockCard, DailyMockCard } from '../../widgets/mock-cards'
+import { CustomMockCard, DailyMockCard, GrandMockCard } from '../../widgets/mock-cards'
 import { chapterNotesEnabled } from '../../shared/config'
 import { dateLabel } from '../../shared/config/exams'
 import type { StoredStudyPlan } from '../../entities/study-plan'
@@ -70,7 +70,7 @@ export function Dashboard() {
         </Link>)}
       </section>
       <section className="dashboard-mocks mock-cards-row" aria-label="Mock exams">
-        <DailyMockCard/><CustomMockCard/>
+        <DailyMockCard/><CustomMockCard/><GrandMockCard/>
       </section>
       <section className="dashboard-tasks" aria-labelledby="dashboard-tasks-title">
         <h2 id="dashboard-tasks-title">Today’s tasks</h2>

@@ -1,5 +1,6 @@
 import { Flag } from 'lucide-react'
 import { Icon } from '../../shared/ui/icon'
+import { RichText } from '../../shared/ui/rich-text'
 import { SnackbarMessage } from '../../shared/ui/snackbar'
 import { LoadingState } from '../../shared/ui/loading-state'
 import { useCallback, useEffect, useState } from 'react'
@@ -89,7 +90,7 @@ export function MockAttempt() {
                 })}
               </fieldset>
               {question.explanation && <div className="explanation" role="status">
-                <p>{question.explanation}</p><Link to={'/app/chapters?search=' + encodeURIComponent(question.chapter)}>Find chapter notes</Link>
+                <p><RichText text={question.explanation}/></p><Link to={'/app/chapters?search=' + encodeURIComponent(question.chapter)}>Find chapter notes</Link>
               </div>}
               <div className="mock-actions"><button className="outline-button" disabled={busy || remaining === 0} onClick={() => void mutate(`/flags/${encodeURIComponent(question.id)}`, 'PUT', { expectedVersion: attempt.version, flagged: !attempt.flags.includes(question.id) })}>{attempt.flags.includes(question.id) ? 'Remove flag' : 'Flag for review'}</button>
                 <button className="outline-button" type="button" aria-pressed={marked.includes(question.id)} onClick={() => setMarked(current => current.includes(question.id) ? current.filter(item => item !== question.id) : [...current, question.id])}>Highlight question</button>
@@ -100,7 +101,7 @@ export function MockAttempt() {
           <aside className="screen-card"><h2>Question navigator</h2><div className="mock-grid">{attempt.questions.map((item, i) => <button key={item.id} type="button" disabled={busy} className={[index === i && 'active', attempt.answers[item.id] !== undefined && 'answered'].filter(Boolean).join(' ')} aria-current={index === i ? 'step' : undefined} aria-label={`Question ${i + 1}${attempt.answers[item.id] !== undefined ? ', answered' : ''}${attempt.flags.includes(item.id) ? ', flagged' : ''}`} onClick={() => setIndex(i)}>{i + 1}{attempt.flags.includes(item.id) && <Icon icon={Flag} size={12}/>}</button>)}</div><p>Green questions have saved answers. Flagged questions are marked.</p></aside>
         </div>
       </> : <><section className="screen-card workspace-section tile-retain"><h2>Result: {attempt.score} / {attempt.questions.length}</h2><p>Review your answers and explanations below.</p><div className="workspace-actions"><Link className="outline-button" to="/app/results">All results</Link>{attempt.ranked && attempt.mockId && <Link className="outline-button" to={'/app/mocks?leaderboard=' + encodeURIComponent(attempt.mockId)}>Leaderboard</Link>}</div></section>
-        <div className="mock-review">{attempt.questions.map((item, i) => <section className="screen-card" key={item.id}><h2>Question {i + 1} · {item.chapter}</h2><p>{item.stem}</p><p>Your answer: {attempt.answers[item.id] === undefined ? 'Not answered' : item.options[attempt.answers[item.id]]}</p><p>Correct answer: {item.correct === undefined ? 'Unavailable' : item.options[item.correct]}</p><p>{item.explanation}</p></section>)}</div>
+        <div className="mock-review">{attempt.questions.map((item, i) => <section className="screen-card" key={item.id}><h2>Question {i + 1} · {item.chapter}</h2><p>{item.stem}</p><p>Your answer: {attempt.answers[item.id] === undefined ? 'Not answered' : item.options[attempt.answers[item.id]]}</p><p>Correct answer: {item.correct === undefined ? 'Unavailable' : item.options[item.correct]}</p><p>{item.explanation && <RichText text={item.explanation}/>}</p></section>)}</div>
       </>}
     </>}
   </ScreenLayout>

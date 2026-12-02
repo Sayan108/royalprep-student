@@ -6,6 +6,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { ScreenLayout } from '../../widgets/screen-layout/index'
 import { ErrorMessage } from '../../shared/ui/error-message/index'
+import { RichText } from '../../shared/ui/rich-text'
 import type { PracticeFeedback, PracticeQuestion } from '../../entities/question'
 import { api } from '../../shared/api/index'
 import { studyActivityEvent } from '../../entities/student/goal'
@@ -146,7 +147,7 @@ export function Practice() {
         </fieldset>
         <button className="screen-button" disabled={selected === undefined || busy || Boolean(feedback)} onClick={submit}>Submit answer</button>
         {feedback && <p role="status" className={feedback.isCorrect ? 'answer-correct' : 'answer-incorrect'}>{feedback.isCorrect ? 'Correct!' : `Incorrect. The correct answer is ${String.fromCharCode(65 + feedback.correct)}.`}</p>}
-        {feedback && explain && <div className="explanation"><strong>Explanation</strong><p>{feedback.explanation}</p></div>}
+        {feedback && explain && <div className="explanation"><strong>Explanation</strong><p><RichText text={feedback.explanation}/></p></div>}
         {feedback && <div className="workspace-actions">
           <button className="outline-button" type="button" disabled={busy} onClick={() => { setSelected(undefined); setFeedback(undefined); setExplain(false); setError('') }}>Try this question again</button>
           <Link className="outline-button" to={'/app/tutor?q=' + encodeURIComponent(question.id)}>Ask the tutor</Link>

@@ -15,6 +15,7 @@
   padding: 10px 14px;
 }
 .dashboard-mocks > .screen-card { padding: 12px 14px; }
+.dashboard-mocks > :nth-child(3) { grid-column: 1 / -1; }
 .dashboard-mocks .daily-mock-card h2 { margin-top: 6px; }
 .dashboard-mocks .daily-mock-card p { margin: 4px 0 6px; }
 .dashboard-mocks .custom-mock-card h2 { margin-top: 6px; }

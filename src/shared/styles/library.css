@@ -123,6 +123,8 @@
   padding: 10px 49px 9px 10px;
 }
 .chapter-library .chapter-card-links { padding: 0 10px 8px 54px; }
+.chapter-card-links .chapter-practice-link { min-height: 30px; padding: 4px 14px; font-size: .8rem; }
+.screen-layout .chapter-paper-tabs [aria-pressed="true"]:hover { background: var(--navy); color: white; }
 @media (max-width: 640px) {
   .chapter-library-tools .library-search { flex-basis: 100%; max-width: none; order: 1; }
 }

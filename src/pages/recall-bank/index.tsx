@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { api } from '../../shared/api/index'
 import { ErrorMessage } from '../../shared/ui/error-message/index'
+import { RichText } from '../../shared/ui/rich-text'
 import { LoadingState } from '../../shared/ui/loading-state'
 import { ScreenLayout } from '../../widgets/screen-layout/index'
 import { studyActivityEvent } from '../../entities/student/goal'
@@ -37,7 +38,7 @@ function RecallExercise({ item, source, onAnswer }: { item: Recall; source: stri
       <input type="radio" name={item.id} checked={selected === index} onChange={() => setSelected(index)}/><span className="option-letter">{String.fromCharCode(65 + index)}</span><span>{option}</span>
     </label>)}</fieldset>
     <ErrorMessage text={error}/>
-    {feedback ? <p role="status"><strong>{feedback.correct ? 'Correct.' : `Correct answer: ${item.options[feedback.answer]}.`}</strong> {feedback.explanation}</p> :
+    {feedback ? <p role="status"><strong>{feedback.correct ? 'Correct.' : `Correct answer: ${item.options[feedback.answer]}.`}</strong> <RichText text={feedback.explanation}/></p> :
       <button className="screen-button" disabled={busy || selected === undefined}>Check answer</button>}
   </form>
 }
@@ -119,12 +120,12 @@ export function RecallBank({ bank }: { bank?: 'recall' | 'fawzia' }) {
         <h2>{item.stem}</h2>
         {mode === 'practice' && <RecallExercise item={item} source={source} onAnswer={answer => setProgress(current => [...current.filter(item => item.id !== answer.id), answer])}/>}
         {mode === 'study' && item.correct !== undefined && <><ol type="A">{item.options.map((option, index) => <li key={index}>{option}</li>)}</ol><details><summary>Show answer and explanation</summary>
-          <p><strong>Answer: {String.fromCharCode(65 + item.correct)}. {item.options[item.correct]}</strong></p><p>{item.explanation}</p>
+          <p><strong>Answer: {String.fromCharCode(65 + item.correct)}. {item.options[item.correct]}</strong></p><p>{item.explanation && <RichText text={item.explanation}/>}</p>
           {item.why?.some(Boolean) && <ul>{item.why.map((reason, index) => reason && <li key={index}>{String.fromCharCode(65 + index)}: {reason}</li>)}</ul>}
           {item.pearl && <p><strong>Pearl:</strong> {item.pearl}</p>}{item.trick && <p><strong>Trick:</strong> {item.trick}</p>}{item.keyCheck && <p><strong>Key check:</strong> {item.keyCheck}</p>}{Boolean(item.alsoIn?.length) && <p>Also in: {item.alsoIn?.join(', ')}</p>}
         </details></>}
         {mode === 'cards' && item.correct !== undefined && (revealed === item.id ? <>
-          <p><strong>{item.options[item.correct]}</strong> · {item.explanation}</p>
+          <p><strong>{item.options[item.correct]}</strong> · {item.explanation && <RichText text={item.explanation}/>}</p>
           <div className="workspace-actions">{['Again', 'Hard', 'Good', 'Easy'].map((rating, index) => <button key={rating} className="outline-button" disabled={reviewing} onClick={() => void grade(item.id, index)}>{rating}</button>)}</div>
         </> : <button className="screen-button" onClick={() => setRevealed(item.id)}>Flip card</button>)}
       </article>)}

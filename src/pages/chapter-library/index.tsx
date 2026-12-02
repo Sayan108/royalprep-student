@@ -113,7 +113,7 @@ export function ChapterLibrary() {
             </Link>
             <button className="outline-button chapter-bookmark" type="button" aria-label={`Bookmark ${chapter.name}`} aria-pressed={bookmarks.includes(chapter.key)} onClick={() => toggleBookmark(chapter.key)}><Icon icon={Bookmark}/></button>
             {(note && practiceUrl || chapter.notes.length > 1) && <div className="chapter-card-links">
-              {note && practiceUrl && <Link to={practiceUrl}>Practise</Link>}
+              {note && practiceUrl && <Link className="outline-button chapter-practice-link" to={practiceUrl}>Practise</Link>}
               {chapter.notes.slice(1).map((item, index) => <Link key={item.id} to={'/app/chapters/' + item.id}>Notes {index + 2}</Link>)}
             </div>}
           </li>
