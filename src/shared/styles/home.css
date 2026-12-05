@@ -153,3 +153,55 @@
 @media (max-width: 760px) {
   .home-paths, .home-paper-grid, .home-practice-area, .home-study-features:only-child { grid-template-columns: minmax(0, 1fr); }
 }
+
+@media (max-width: 420px) {
+  .home-wrap { width: calc(100% - 32px); }
+  .home-top-inner { min-height: 64px; }
+  .home-mobile-nav summary { min-height: 40px; }
+  .home-top .home-primary { min-height: 40px; padding: 8px 12px; }
+
+  .home-hero-inner {
+    width: calc(100% - 32px);
+    padding-block: 38px 34px;
+    gap: 24px;
+  }
+  .home h1 {
+    max-width: 11ch;
+    font-size: 2.25rem;
+    line-height: 1.05;
+  }
+  .home .home-description {
+    max-width: 34ch;
+    margin: 16px 0 20px;
+    font-size: .98rem;
+    line-height: 1.58;
+  }
+  .home-actions { gap: 10px; }
+  .home-actions .home-button,
+  .home-actions > .home-text-link {
+    min-height: 44px;
+  }
+  .home-index { padding: 14px; }
+  .home-hero-papers a { min-height: 68px; }
+
+  .home-section { padding-block: 34px; }
+  .home-section-heading { margin-bottom: 16px; }
+  .home-section-heading h2 { font-size: 1.75rem; }
+  .home-section-heading p { line-height: 1.5; }
+  .home-path { padding: 16px; }
+  .home-paper { padding: 16px; }
+  .home-feature { padding: 16px; }
+  .home-practice-area { gap: 14px; }
+  .home-study-features .home-feature {
+    grid-template-columns: 44px minmax(0, 1fr);
+  }
+  .home-feature-icon { width: 44px; height: 44px; }
+  .home-about { align-items: flex-start; }
+  .home-about img { width: 88px; height: 88px; }
+  .home-about .home-button { width: 100%; }
+  .home-signup > div { align-items: flex-start; }
+  .home-signup .home-button { width: 100%; }
+  .home-footer-inner { gap: 14px; }
+  .home-footer nav { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; }
+  .home-faq { padding-bottom: 34px; }
+}

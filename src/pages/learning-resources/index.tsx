@@ -1,4 +1,4 @@
-import { Bookmark, CircleHelp, Flag, Headphones, Layers, Repeat, Star } from 'lucide-react'
+import { ArrowRight, Bookmark, CircleHelp, Flag, Headphones, Layers, Repeat, Star } from 'lucide-react'
 import { Icon } from '../../shared/ui/icon'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
@@ -10,6 +10,7 @@ import { LearningResourceList } from '../../features/learning-resource-list'
 import { RadioPlayer } from '../../widgets/radio-player'
 import { ChapterGroups } from '../../entities/chapter/groups'
 import type { ChapterPlacement } from '../../entities/chapter/syllabus'
+import '../../shared/styles/library.css'
 
 const resources = [
   { icon: Repeat, title: 'Revision Packs', text: 'Review the key points from each chapter', route: '/app/revise', tone: 'learn' },
@@ -50,7 +51,11 @@ export function RevisionPacks() {
     <label className="library-search">Find a pack<input type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder="Search by chapter or code"/></label>
     <ErrorMessage text={error}/>
     {!packs && !error && <LoadingState label="Loading revision packs…"/>}
-    {filtered && (filtered.length ? <ChapterGroups chapters={filtered}>{group => <div className="workspace-grid">{group.map(pack => <Link className="screen-card workspace-tile tile-retain" to={`/app/revise/${encodeURIComponent(pack.chapterCode)}`} key={pack.chapterCode}><p>{pack.chapterCode}</p><strong>{pack.title}</strong></Link>)}</div>}</ChapterGroups> :
+    {filtered && (filtered.length ? <ChapterGroups chapters={filtered}>{group => <div className="revision-pack-grid">{group.map(pack => <Link className="screen-card revision-pack-card" to={`/app/revise/${encodeURIComponent(pack.chapterCode)}`} key={pack.chapterCode}>
+      <span className="revision-pack-code">{pack.chapterCode}</span>
+      <strong>{pack.title}</strong>
+      <Icon icon={ArrowRight} size={18}/>
+    </Link>)}</div>}</ChapterGroups> :
       <p>{packs?.length ? 'No revision packs match your search.' : 'No revision packs are available yet.'}</p>)}
     <section className="workspace-section"><LearningResourceList kinds="revision-pack"/></section>
   </ScreenLayout>

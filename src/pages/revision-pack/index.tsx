@@ -22,9 +22,15 @@ export function RevisionPack() {
     return () => controller.abort()
   }, [code])
   return <ScreenLayout>
-    <p><Link to="/app/revise"><Icon icon={ArrowLeft}/> Revision Packs</Link></p>
-    <h1>{pack?.title ?? 'Revision pack'}</h1>
-    <ErrorMessage text={error}/>
-    {!pack && !error ? <LoadingState label="Loading revision pack..."/> : pack && <SandboxedDocument title={`${pack.title} revision pack`} documentHtml={pack.documentHtml} allowScripts/>}
+    <div className="revision-pack-detail">
+      <p className="revision-pack-back"><Link to="/app/revise"><Icon icon={ArrowLeft}/> Revision Packs</Link></p>
+      <header className="revision-pack-heading">
+        <span>REVISION PACK</span>
+        <h1>{pack?.title ?? 'Revision pack'}</h1>
+        {code && <small>{code}</small>}
+      </header>
+      <ErrorMessage text={error}/>
+      {!pack && !error ? <LoadingState label="Loading revision pack..."/> : pack && <SandboxedDocument title={`${pack.title} revision pack`} documentHtml={pack.documentHtml} allowScripts expandToContent/>}
+    </div>
   </ScreenLayout>
 }

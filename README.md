@@ -16,6 +16,10 @@ The student workspace uses the existing Express API. Apply backend migrations 01
 
 The source is organized into `app`, page slices in `pages`, reusable `widgets`, domain types in `entities`, and `shared` API, assets, UI and styles. Axios handles API requests; Redux stores transient notifications. API responses are not cached.
 
+## Android
+
+Run `npm run mobile:apk` to build the Capacitor debug APK. Android Back navigates to the previous in-app screen, or to the appropriate home screen when there is no in-app history. On the public home or student dashboard, it asks for confirmation before exiting.
+
 ## Vercel
 
 Import this repository as a Vite project with the repository root as the project root, `npm ci` as the install command, `npm run build` as the build command, and `dist` as the output directory. Staging and production builds use the hosted API origin in `src/shared/config/index.ts`; no frontend environment variables are required. Change the origin in code and redeploy if the backend URL changes. `vercel.json` provides the SPA fallback. Frontend configuration is public; do not put secrets in it.
