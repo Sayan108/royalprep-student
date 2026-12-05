@@ -1,5 +1,5 @@
 import { LoadingState } from '../../shared/ui/loading-state'
-import { Bookmark, BookOpen, Check, Lock, Search } from 'lucide-react'
+import { ArrowRight, Bookmark, BookOpen, Check, Lock, Search } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { ErrorMessage } from '../../shared/ui/error-message/index'
@@ -101,19 +101,25 @@ export function ChapterLibrary() {
           ].filter(Boolean).join(' · ')
           const practiceUrl = chapter.practice ? '/practice?chapter=' + encodeURIComponent(chapter.practice.name) : undefined
           const chapterUrl = note ? '/app/chapters/' + note.id : practiceUrl
+          const bookmarked = bookmarks.includes(chapter.key)
           if (!chapterUrl) return null
           return <li className="screen-card chapter-library-card" key={chapter.key}>
             <Link className="chapter-card-main" to={chapterUrl}>
-              <span className="chapter-card-icon"><Icon icon={locked ? Lock : chapterIcon(chapter.group, chapter.code)}/></span>
               <span className="chapter-card-copy">
                 <strong>{chapter.name}</strong>
-                {meta && <small>{meta}</small>}
+                <span className="chapter-card-details">
+                  <span className="revision-pack-code">{chapter.code ?? <Icon icon={locked ? Lock : chapterIcon(chapter.group, chapter.code)}/>}</span>
+                  {meta && <small>{meta}</small>}
+                </span>
                 {locked ? <small>Notes unavailable</small> : note?.lastReadAt && <small><Icon icon={Check}/> Reading started</small>}
               </span>
+              <Icon icon={ArrowRight} size={18}/>
             </Link>
-            <button className="outline-button chapter-bookmark" type="button" aria-label={`Bookmark ${chapter.name}`} aria-pressed={bookmarks.includes(chapter.key)} onClick={() => toggleBookmark(chapter.key)}><Icon icon={Bookmark}/></button>
-            {(note && practiceUrl || chapter.notes.length > 1) && <div className="chapter-card-links">
-              {note && practiceUrl && <Link className="outline-button chapter-practice-link" to={practiceUrl}>Practise</Link>}
+            <div className="chapter-card-actions">
+              {practiceUrl && <Link className="screen-button" to={practiceUrl}>Practise</Link>}
+              <button className="outline-button chapter-bookmark" type="button" aria-label={`${bookmarked ? 'Unsave' : 'Save'} ${chapter.name}`} aria-pressed={bookmarked} onClick={() => toggleBookmark(chapter.key)}><Icon icon={Bookmark}/> {bookmarked ? 'Saved' : 'Save'}</button>
+            </div>
+            {chapter.notes.length > 1 && <div className="chapter-card-links">
               {chapter.notes.slice(1).map((item, index) => <Link key={item.id} to={'/app/chapters/' + item.id}>Notes {index + 2}</Link>)}
             </div>}
           </li>

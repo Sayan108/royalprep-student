@@ -9,6 +9,7 @@ test('API client preserves request, error and session behavior', async t => {
   const originalWindow = globalThis.window
   const originalStorage = globalThis.sessionStorage
   const originalLocalStorage = globalThis.localStorage
+  let persistor
   const values = new Map()
   const notificationValues = new Map()
   globalThis.sessionStorage = {
@@ -22,6 +23,7 @@ test('API client preserves request, error and session behavior', async t => {
   }
   globalThis.window = new EventTarget()
   t.after(async () => {
+    if (persistor) { persistor.pause(); await persistor.flush() }
     axios.defaults.adapter = originalAdapter
     globalThis.window = originalWindow
     globalThis.sessionStorage = originalStorage
@@ -30,6 +32,7 @@ test('API client preserves request, error and session behavior', async t => {
   })
 
   const { api, ApiError } = await server.ssrLoadModule('/src/shared/api/index.ts')
+  ;({ persistor } = await server.ssrLoadModule('/src/app/store.ts'))
   const notifications = await server.ssrLoadModule('/src/shared/notifications/index.ts')
   await t.test('stores notifications and updates read and unread state', () => {
     values.set('rp-student-email', 'student@example.test')

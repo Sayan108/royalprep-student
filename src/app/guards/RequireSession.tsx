@@ -2,7 +2,7 @@ import { LoadingState } from '../../shared/ui/loading-state'
 import { useEffect, useState } from 'react'
 import { Navigate, useLocation } from 'react-router-dom'
 import type { ReactNode } from 'react'
-import { api, ApiError } from '../../shared/api/index'
+import { api, ApiError, hasOfflineStudentSession } from '../../shared/api/index'
 import { ErrorMessage } from '../../shared/ui/error-message/index'
 import { ScreenLayout } from '../../widgets/screen-layout/index'
 
@@ -28,9 +28,12 @@ export function RequireSession({ admin = false, children }: { admin?: boolean; c
     setStatus('loading')
     api(admin ? '/admin/session' : '/auth/session', {}, admin, !admin)
       .then(() => { if (active) setStatus('allowed') })
-      .catch((err: unknown) => {
+      .catch(async (err: unknown) => {
+        if (!active) return
+        const offlineAllowed = !admin && err instanceof ApiError && err.status === 0 && await hasOfflineStudentSession()
         if (!active) return
         if (err instanceof ApiError && err.status === 401) setStatus('unauthorized')
+        else if (offlineAllowed) setStatus('allowed')
         else { setError(err instanceof Error ? err.message : 'Session verification failed.'); setStatus('error') }
       })
     return () => { active = false }

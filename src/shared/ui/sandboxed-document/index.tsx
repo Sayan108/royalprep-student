@@ -12,13 +12,20 @@ const resizeScript = `(()=>{let last=0;const report=()=>{const body=document.bod
 const resizeScriptHash = 'Ks4D3I5yBXHe3htI00QWsPqObjolMIlXc/jpQ803Jhw='
 
 function responsiveDocument(documentHtml: string, allowScripts: boolean, expandToContent: boolean) {
-  if (!allowScripts) return passivePolicy + mobilePolicy + documentHtml
   let html = documentHtml
   if (expandToContent) {
-    html = html.replace(/<meta\b[^>]*http-equiv\s*=\s*["']content-security-policy["'][^>]*>/gi, meta =>
-      meta.replace(/(script-src\s+)([^;"]*)/i, `$1$2 'sha256-${resizeScriptHash}'`))
+    if (allowScripts) {
+      html = html.replace(/<meta\b[^>]*http-equiv\s*=\s*["']content-security-policy["'][^>]*>/gi, meta =>
+        meta.replace(/(script-src\s+)([^;"]*)/i, `$1$2 'sha256-${resizeScriptHash}'`))
+    }
     const script = `<script>${resizeScript}</script>`
     html = /<\/body\s*>/i.test(html) ? html.replace(/<\/body\s*>/i, script + '</body>') : html + script
+  }
+  if (!allowScripts) {
+    const policy = expandToContent
+      ? passivePolicy.replace("default-src 'none';", `default-src 'none'; script-src 'sha256-${resizeScriptHash}';`)
+      : passivePolicy
+    return policy + mobilePolicy + html
   }
   if (/<\/head>/i.test(html)) return html.replace(/<\/head>/i, mobilePolicy + '</head>')
   if (/<body/i.test(html)) return html.replace(/<body([^>]*)>/i, `<body$1>${mobilePolicy}`)
@@ -32,7 +39,7 @@ export function SandboxedDocument({ title, documentHtml, allowScripts = false, e
 
   useEffect(() => {
     setHeight(undefined)
-    if (!expandToContent || !allowScripts) return
+    if (!expandToContent) return
     function resize(event: MessageEvent) {
       if (event.source !== frame.current?.contentWindow || event.data?.type !== 'royalprep-document-height') return
       const next = event.data.height
@@ -45,6 +52,6 @@ export function SandboxedDocument({ title, documentHtml, allowScripts = false, e
   return <div className="sandboxed-document">
     <iframe ref={frame} className={expandToContent && height ? 'sandboxed-document-expanded' : undefined} title={title}
       scrolling={expandToContent && height ? 'no' : undefined}
-      sandbox={allowScripts ? 'allow-scripts' : ''} style={{ width: '100%', height: height ?? '80vh', border: 0 }} srcDoc={srcDoc}/>
+      sandbox={allowScripts || expandToContent ? 'allow-scripts' : ''} style={{ width: '100%', height: height ?? '80vh', border: 0 }} srcDoc={srcDoc}/>
   </div>
 }

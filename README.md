@@ -14,7 +14,11 @@ Run `npm test` for API client tests and `npm run build` to type-check and build 
 
 The student workspace uses the existing Express API. Apply backend migrations 017 and 018 before deploying the matching API and student builds. They add saved questions and persistent daily challenge deadlines and scores.
 
-The source is organized into `app`, page slices in `pages`, reusable `widgets`, domain types in `entities`, and `shared` API, assets, UI and styles. Axios handles API requests; Redux stores transient notifications. API responses are not cached.
+The source is organized into `app`, page slices in `pages`, reusable `widgets`, domain types in `entities`, and `shared` API, assets, UI and styles. Axios handles API requests. Redux Persist stores a bounded cache of selected public catalogs and student chapter, revision and progress reads in browser local storage. Responses are fresh for one minute and can be used on network failure for up to seven days. Student cache entries are tied to the signed-in account and a hash of the current session token, and are cleared on sign-out, account deactivation or session expiry; the token itself remains in session storage. Student writes invalidate cached student reads. Live attempts, payments, session responses and other non-allowlisted requests are not cached.
+
+Offline access to protected pages requires an existing session token and a successful server verification within the previous seven days. A revoked session may therefore remain usable offline until that period expires; online verification or a 401 clears access. Cached student content is stored unencrypted on the device, so sign out on shared devices. The app does not cache its own assets for offline installation, and uncached pages or data still need a network connection.
+
+The app bundles Inter for body text, Source Serif 4 for headings, and Cormorant Garamond for branding, so the fonts work without a font CDN. Embedded documents retain their own styling and sandbox policy.
 
 ## Android
 

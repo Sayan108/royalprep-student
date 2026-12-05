@@ -1,4 +1,4 @@
-import { ArrowLeft, BookOpen, ClipboardPenLine, List, ListTree, Lock, MessageCircle, RotateCcw } from 'lucide-react'
+import { ArrowLeft, BookmarkCheck, ClipboardPenLine, List, ListTree, Lock, MessageCircle, RotateCcw } from 'lucide-react'
 import { Icon } from '../../shared/ui/icon'
 import { SnackbarMessage } from '../../shared/ui/snackbar'
 import { LoadingState } from '../../shared/ui/loading-state'
@@ -74,32 +74,30 @@ export function ChapterReader({ byCode = false }: { byCode?: boolean }) {
   const noteHtml = useMemo(() => sourceHtml ? withChapterHeadingIcons(sourceHtml) : undefined, [sourceHtml])
   const savedSection = chapter?.content.sections.find(section => section.id === chapter.progress?.sectionId)
   return <ScreenLayout>
-    <p><Link to="/app/chapters"><Icon icon={ArrowLeft}/> Chapters</Link></p>
+    <header className="chapter-reader-header">
+      <div className="chapter-reader-toolbar">
+        <Link className="chapter-reader-back" to="/app/chapters" aria-label="Back to chapters" title="Back to chapters"><Icon icon={ArrowLeft} size={20}/><span>Back</span></Link>
+        {!loading && !locked && chapter && <div className="chapter-reader-actions" role="group" aria-label="Chapter actions">
+          {chapter.content.practiceChapter && <Link className="screen-button" to={'/practice?chapter=' + encodeURIComponent(chapter.content.practiceChapter)} aria-label="Practise this chapter" title="Practise this chapter"><Icon icon={ClipboardPenLine} size={20}/><span>Practise</span></Link>}
+          {chapter.content.catalog?.revisePack && <Link className="outline-button" to={'/app/revise/' + encodeURIComponent(chapter.content.catalog.code)} aria-label="Revision pack" title="Revision pack"><Icon icon={RotateCcw} size={20}/><span>Revise</span></Link>}
+          <Link className="outline-button" to="/app/tutor" aria-label="Ask the tutor" title="Ask the tutor"><Icon icon={MessageCircle} size={20}/><span>Tutor</span></Link>
+          {noteHtml && chapter.content.sections[0] && <button className="outline-button" type="button" aria-label="Mark as last read" title="Mark as last read" disabled={busy} onClick={() => void save(chapter.content.sections[0].id)}><Icon icon={BookmarkCheck} size={20}/><span>Last read</span></button>}
+        </div>}
+      </div>
+      {!loading && (locked || chapter) && <h1>{locked?.title ?? chapter?.content.title}</h1>}
+    </header>
     <ErrorMessage text={error}/>{error && <button className="outline-button" onClick={() => void load()} disabled={loading || busy}>Reload chapter</button>}
     <SnackbarMessage message={message}/>
     {loading ? <LoadingState label="Loading chapter…"/> : locked ? <>
-      <header className="chapter-reader-header"><h1>{locked.title}</h1></header>
       <section className="screen-card tile-learn">
         <h2><Icon icon={Lock}/> Chapter notes unavailable</h2>
         {!!locked.sectionTitles?.length && <><h3>Sections in this chapter</h3><ol>{locked.sectionTitles.map((title, index) => <li key={index}><Icon icon={ListTree}/> {chapterHeadingText(title).trim()}</li>)}</ol></>}
         <Link className="outline-button" to="/app/chapters">Back to chapters</Link>
       </section>
     </> : chapter && <>
-      <header className="chapter-reader-header">
-        <h1><Icon icon={BookOpen}/> {chapter.content.title}</h1>
-        <div className="workspace-actions">
-          {chapter.content.practiceChapter && <Link className="screen-button" to={'/practice?chapter=' + encodeURIComponent(chapter.content.practiceChapter)}><Icon icon={ClipboardPenLine}/> Practise this chapter</Link>}
-          {chapter.content.catalog?.revisePack && <Link className="outline-button" to={'/app/revise/' + encodeURIComponent(chapter.content.catalog.code)}><Icon icon={RotateCcw}/> Revision pack</Link>}
-          <Link className="outline-button" to="/app/tutor"><Icon icon={MessageCircle}/> Ask the tutor</Link>
-        </div>
-      </header>
-      {noteHtml ? <section className="screen-card">
-        <div className="workspace-row">
-          <h2><Icon icon={BookOpen}/> Chapter notes</h2>
-          <button className="outline-button" disabled={busy} onClick={() => void save(chapter.content.sections[0].id)}>Mark as last read</button>
-        </div>
+      {noteHtml ? <section className="chapter-notes" aria-label={`${chapter.content.title} chapter notes`}>
         {chapter.progress && <p>{chapter.progress.revision === chapter.revision ? 'Reading started' : 'Notes updated since your last visit'}</p>}
-        <SandboxedDocument title={`${chapter.content.title} chapter notes`} documentHtml={noteHtml}/>
+        <SandboxedDocument title={`${chapter.content.title} chapter notes`} documentHtml={noteHtml} expandToContent/>
       </section> : <>
         {chapter.progress && (savedSection ? <p>Last read · <a href={'#section-' + savedSection.id}>{savedSection.title}</a>{chapter.progress.revision !== chapter.revision && ' (chapter updated since your last visit)'}</p> : <p>Your saved section is no longer available in this revision.</p>)}
         <nav className="screen-card chapter-reader-nav" aria-label="Chapter sections">
@@ -108,7 +106,7 @@ export function ChapterReader({ byCode = false }: { byCode?: boolean }) {
         </nav>
         <div className="chapter-sections">{chapter.content.sections.map(section => <section id={'section-' + section.id} className="screen-card" key={section.id}>
           <h2><Icon icon={ListTree}/> {chapterHeadingText(section.title).trim()}</h2><p className="chapter-section-text">{section.body}</p>
-          <button className="outline-button" disabled={busy} onClick={() => void save(section.id)}>Mark as last read</button>
+          <button className="outline-button chapter-reader-icon-button" type="button" aria-label={`Mark ${chapterHeadingText(section.title).trim()} as last read`} title="Mark as last read" disabled={busy} onClick={() => void save(section.id)}><Icon icon={BookmarkCheck} size={20}/><span>Mark as last read</span></button>
         </section>)}</div>
       </>}
     </>}
